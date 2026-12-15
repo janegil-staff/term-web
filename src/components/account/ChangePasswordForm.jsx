@@ -34,7 +34,7 @@ export function ChangePasswordForm() {
 
   return (
     <Card title="Change password" description="Other devices will be signed out.">
-      <form onSubmit={onSubmit} className="max-w-sm space-y-4">
+      <form onSubmit={onSubmit} className="space-y-4 sm:max-w-sm">
         <Alert>{error}</Alert>
         {done && <Alert tone="success">Password changed.</Alert>}
         <Field label="Current password">
@@ -46,7 +46,7 @@ export function ChangePasswordForm() {
         <Field label="Confirm new password">
           <Input type="password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} required />
         </Field>
-        <Button type="submit" loading={loading} disabled={!form.currentPassword || form.newPassword.length < 10}>
+        <Button type="submit" className="w-full sm:w-auto" loading={loading} disabled={!form.currentPassword || form.newPassword.length < 10}>
           Change password
         </Button>
       </form>

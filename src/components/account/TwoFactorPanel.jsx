@@ -39,7 +39,7 @@ function RecoveryCodes({ codes, onDone, doneLabel = "I've saved these codes" }) 
         >
           Download .txt
         </Button>
-        <Button className="ml-auto" onClick={onDone}>{doneLabel}</Button>
+        <Button className="w-full sm:ml-auto sm:w-auto" onClick={onDone}>{doneLabel}</Button>
       </div>
     </div>
   );
@@ -98,14 +98,24 @@ function SetupFlow({ setupMode }) {
         <Alert>{error}</Alert>
         <ol className="space-y-4 text-sm text-slate-700">
           <li>
-            <strong>1.</strong> Open an authenticator app (Microsoft Authenticator, Google Authenticator, 1Password…) and scan this code.
+            <strong>1.</strong> Add TERM to an authenticator app (Microsoft Authenticator, Google Authenticator, 1Password…).
+            {/* On a phone the QR code is on the same screen, so offer the otpauth:// link first */}
+            <a
+              href={data.uri}
+              className="mt-3 flex w-full items-center justify-center rounded-md bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 sm:hidden"
+            >
+              Open in authenticator app
+            </a>
+            <p className="mt-2 text-xs text-slate-500 sm:hidden">Or scan the code from another device, or enter the key by hand:</p>
             <div className="mt-3 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={data.qr} alt="QR code for your authenticator app" width={180} height={180} className="rounded-md ring-1 ring-slate-200" />
               <div className="text-xs text-slate-500">
                 Can't scan? Enter this key manually:
-                <code className="mt-1 block break-all rounded bg-slate-100 px-2 py-1 font-mono text-sm text-slate-800">
-                  {data.secret.match(/.{1,4}/g).join(" ")}
+                <code className="mt-1 block rounded bg-slate-100 px-2 py-1 font-mono text-sm text-slate-800 select-all">
+                  {data.secret.match(/.{1,4}/g).map((g, i) => (
+                    <span key={i} className="mr-[1ch] inline-block last:mr-0">{g}</span>
+                  ))}
                 </code>
               </div>
             </div>
@@ -117,7 +127,7 @@ function SetupFlow({ setupMode }) {
             </div>
           </li>
         </ol>
-        <Button type="submit" loading={loading} disabled={code.length !== 6}>Turn on two-factor</Button>
+        <Button type="submit" className="w-full sm:w-auto" loading={loading} disabled={code.length !== 6}>Turn on two-factor</Button>
       </form>
     );
   }
@@ -129,7 +139,7 @@ function SetupFlow({ setupMode }) {
         Two-factor authentication asks for a code from your phone in addition to your password, so a stolen password
         isn't enough to get in.
       </p>
-      <Button onClick={start} loading={loading}>Set up two-factor</Button>
+      <Button onClick={start} className="w-full sm:w-auto" loading={loading}>Set up two-factor</Button>
     </div>
   );
 }

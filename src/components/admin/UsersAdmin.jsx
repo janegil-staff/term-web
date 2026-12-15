@@ -135,6 +135,34 @@ function UserForm({ viewer, user, companies, defaultCompanyId, onSaved, onClose 
   );
 }
 
+function RowActions({ user: u, viewer, onAction, onEdit }) {
+  const self = u.id === viewer.id;
+  if (!self && !canManageRole(viewer.role, u.role)) return null;
+  return (
+    <div className="flex flex-wrap justify-end gap-1.5">
+      <Button size="sm" variant="secondary" onClick={() => onEdit(u)}>Edit</Button>
+      {!self && u.twoFactorEnabled && (
+        <ConfirmButton
+          size="sm"
+          confirmLabel="Confirm reset"
+          onConfirm={() => onAction(() => api(`/api/users/${u.id}/reset-2fa`, { method: "POST" }), `Two-factor reset for ${u.name}. They'll set it up again at next sign-in.`)}
+        >
+          Reset 2FA
+        </ConfirmButton>
+      )}
+      {!self && (
+        <ConfirmButton
+          size="sm"
+          confirmLabel="Confirm delete"
+          onConfirm={() => onAction(() => api(`/api/users/${u.id}`, { method: "DELETE" }), `${u.name} was deleted.`)}
+        >
+          Delete
+        </ConfirmButton>
+      )}
+    </div>
+  );
+}
+
 export function UsersAdmin({ viewer }) {
   const isSuper = viewer.role === "superadmin";
   const [users, setUsers] = useState([]);
@@ -206,9 +234,9 @@ export function UsersAdmin({ viewer }) {
       }
     >
       <div className="mb-4 flex flex-wrap gap-3">
-        <Input placeholder="Search name, login or email" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
+        <Input type="search" placeholder="Search name, login or email" value={q} onChange={(e) => setQ(e.target.value)} className="w-full sm:max-w-xs" />
         {isSuper && (
-          <Select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} className="max-w-xs">
+          <Select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} className="w-full sm:max-w-xs">
             <option value="">All companies</option>
             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
@@ -221,7 +249,34 @@ export function UsersAdmin({ viewer }) {
         {noLicenses && <Alert tone="info">All licenses are in use. Disable a user, or ask Swissnor for more licenses.</Alert>}
       </div>
 
-      <div className="-mx-5 mt-3 overflow-x-auto">
+      <ul className="mt-3 divide-y divide-slate-100 md:hidden">
+        {users.map((u) => (
+          <li key={u.id} className="py-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-medium text-slate-900">
+                  {u.name} {u.id === viewer.id && <span className="text-xs font-normal text-slate-400">(you)</span>}
+                </div>
+                <div className="truncate text-sm text-slate-500">
+                  <span className="font-mono text-xs">{u.username}</span> · {u.email}
+                </div>
+                {isSuper && u.company?.name && <div className="text-xs text-slate-500">{u.company.name}</div>}
+              </div>
+              <Badge tone={ROLE_TONES[u.role]}>{ROLE_LABELS[u.role]}</Badge>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {u.twoFactorEnabled ? <Badge tone="green">2FA on</Badge> : <Badge>2FA off</Badge>}
+              <Status user={u} />
+            </div>
+            <div className="mt-3">
+              <RowActions user={u} viewer={viewer} onAction={action} onEdit={setEditing} />
+            </div>
+          </li>
+        ))}
+        {!loading && users.length === 0 && <li className="py-8 text-center text-slate-500">No users found.</li>}
+      </ul>
+
+      <div className="-mx-5 mt-3 hidden overflow-x-auto md:block">
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
@@ -238,7 +293,6 @@ export function UsersAdmin({ viewer }) {
           <tbody className="divide-y divide-slate-100">
             {users.map((u) => {
               const self = u.id === viewer.id;
-              const manageable = self || canManageRole(viewer.role, u.role);
               return (
                 <tr key={u.id} className="hover:bg-slate-50/70">
                   <td className="px-5 py-2.5 font-medium text-slate-900">
@@ -251,21 +305,7 @@ export function UsersAdmin({ viewer }) {
                   <td className="px-3 py-2.5">{u.twoFactorEnabled ? <Badge tone="green">On</Badge> : <Badge>Off</Badge>}</td>
                   <td className="px-3 py-2.5"><Status user={u} /></td>
                   <td className="px-5 py-2.5">
-                    {manageable && (
-                      <div className="flex justify-end gap-1.5">
-                        <Button size="sm" variant="secondary" onClick={() => setEditing(u)}>Edit</Button>
-                        {!self && u.twoFactorEnabled && (
-                          <ConfirmButton size="sm" confirmLabel="Confirm reset" onConfirm={() => action(() => api(`/api/users/${u.id}/reset-2fa`, { method: "POST" }), `Two-factor reset for ${u.name}. They'll set it up again at next sign-in.`)}>
-                            Reset 2FA
-                          </ConfirmButton>
-                        )}
-                        {!self && (
-                          <ConfirmButton size="sm" confirmLabel="Confirm delete" onConfirm={() => action(() => api(`/api/users/${u.id}`, { method: "DELETE" }), `${u.name} was deleted.`)}>
-                            Delete
-                          </ConfirmButton>
-                        )}
-                      </div>
-                    )}
+                    <RowActions user={u} viewer={viewer} onAction={action} onEdit={setEditing} />
                   </td>
                 </tr>
               );

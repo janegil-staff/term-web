@@ -19,7 +19,7 @@ export function Button({ variant = "primary", size = "md", className, loading, c
       disabled={disabled || loading}
       className={cx(
         "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:cursor-not-allowed",
-        size === "sm" ? "px-2.5 py-1.5 text-xs" : "px-4 py-2 text-sm",
+        size === "sm" ? "px-3 py-2 text-sm sm:px-2.5 sm:py-1.5 sm:text-xs" : "px-4 py-2.5 text-sm sm:py-2",
         buttonVariants[variant],
         className
       )}
@@ -42,7 +42,7 @@ export function Field({ label, hint, error, children }) {
 }
 
 export const inputClass =
-  "block w-full rounded-md border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-50 disabled:text-slate-500";
+  "block w-full rounded-md border-0 bg-white px-3 py-2.5 text-base text-slate-900 sm:py-2 sm:text-sm ring-1 ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-50 disabled:text-slate-500";
 
 export function Input({ className, ...props }) {
   return <input {...props} className={cx(inputClass, className)} />;
@@ -91,7 +91,7 @@ export function Card({ title, description, actions, children, className }) {
   return (
     <section className={cx("rounded-lg bg-white shadow-sm ring-1 ring-slate-200", className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-5">
           <div>
             {title && <h2 className="text-base font-semibold text-slate-900">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
@@ -99,7 +99,7 @@ export function Card({ title, description, actions, children, className }) {
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </header>
       )}
-      <div className="px-5 py-4">{children}</div>
+      <div className="px-4 py-4 sm:px-5">{children}</div>
     </section>
   );
 }
@@ -113,18 +113,36 @@ export function Modal({ open, title, onClose, children, footer }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 sm:items-center">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-lg rounded-lg bg-white shadow-xl">
-        <header className="flex items-center justify-between rounded-t-lg bg-brand-900 px-5 py-3">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="flex max-h-[92dvh] w-full flex-col rounded-t-xl bg-white shadow-xl sm:max-w-lg sm:rounded-lg"
+      >
+        <header className="flex shrink-0 items-center justify-between rounded-t-xl bg-brand-900 px-5 py-3 sm:rounded-t-lg">
           <h2 id={titleId} className="text-sm font-semibold text-white">{title}</h2>
-          <button type="button" onClick={onClose} className="text-xl leading-none text-slate-300 hover:text-white" aria-label="Close">
+          <button type="button" onClick={onClose} className="-mr-2 p-2 text-xl leading-none text-slate-300 hover:text-white" aria-label="Close">
             ×
           </button>
         </header>
-        <div className="px-5 py-4">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">{footer}</footer>}
+        <div className="overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+        {footer && (
+          <footer className="flex shrink-0 justify-end gap-2 border-t border-slate-200 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [&>*]:flex-1 sm:[&>*]:flex-none">
+            {footer}
+          </footer>
+        )}
       </div>
     </div>
   );
@@ -158,7 +176,7 @@ export function CodeInput(props) {
       pattern="\d{6}"
       placeholder="123456"
       {...props}
-      className="text-center font-mono text-lg tracking-[0.4em]"
+      className="text-center font-mono text-lg tracking-[0.4em] sm:text-lg"
     />
   );
 }

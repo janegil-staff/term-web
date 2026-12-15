@@ -90,7 +90,24 @@ export function CompaniesAdmin() {
       actions={<Button onClick={() => setEditing("new")}>Add company</Button>}
     >
       <Alert>{error}</Alert>
-      <div className="-mx-5 mt-1 overflow-x-auto">
+      <ul className="mt-1 divide-y divide-slate-100 md:hidden">
+        {companies.map((c) => (
+          <li key={c.id} className="flex items-center justify-between gap-3 py-3">
+            <div className="min-w-0">
+              <div className="truncate font-medium text-slate-900">{c.name}</div>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                {c.usersUsed} / {c.maxUsers} licenses
+                {c.usersUsed >= c.maxUsers && <Badge tone="amber">Full</Badge>}
+                {c.active ? <Badge tone="green">Active</Badge> : <Badge tone="red">Disabled</Badge>}
+              </div>
+            </div>
+            <Button size="sm" variant="secondary" onClick={() => setEditing(c)}>Edit</Button>
+          </li>
+        ))}
+        {!loading && companies.length === 0 && <li className="py-8 text-center text-slate-500">No companies yet.</li>}
+      </ul>
+
+      <div className="-mx-5 mt-1 hidden overflow-x-auto md:block">
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>

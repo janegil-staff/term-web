@@ -1,13 +1,26 @@
 // src/proxy.js
-// Next.js 16 proxy (formerly middleware). Only routes pages for a smooth UX —
-// it reads the session cookie without verifying it. The Express API verifies
-// every request, and server components fetch the user from the API.
+// Next.js 16 proxy (formerly middleware). Two jobs:
+//  1. /api/*: forward to the Express API, adding the shared PROXY_SECRET and the
+//     visitor's real IP (the API refuses requests without the secret in production).
+//  2. Pages: quick redirects based on the session cookie. The cookie is read, not
+//     verified, here. The API verifies every request, and server components fetch the user from it.
 import { decodeJwt } from "jose";
 import { NextResponse } from "next/server";
 import { hasRole, mfaSetupRequired } from "./lib/roles.js";
 
 const SESSION_COOKIE = "term_session";
 const PUBLIC_PAGES = new Set(["/login", "/login/verify"]);
+const API_URL = (process.env.API_URL ?? "http://localhost:4000").replace(/\/$/, "");
+
+function forwardToApi(req) {
+  const { pathname, search } = req.nextUrl;
+  const headers = new Headers(req.headers);
+  const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "";
+  headers.set("x-term-client-ip", clientIp);
+  if (process.env.PROXY_SECRET) headers.set("x-term-proxy-secret", process.env.PROXY_SECRET);
+  else headers.delete("x-term-proxy-secret");
+  return NextResponse.rewrite(new URL(pathname + search, API_URL), { request: { headers } });
+}
 
 function readSessionHint(req) {
   const token = req.cookies.get(SESSION_COOKIE)?.value;
@@ -23,6 +36,7 @@ function readSessionHint(req) {
 
 export function proxy(req) {
   const { pathname, search } = req.nextUrl;
+  if (pathname.startsWith("/api/")) return forwardToApi(req);
   if (PUBLIC_PAGES.has(pathname)) return NextResponse.next();
 
   const session = readSessionHint(req);
@@ -45,6 +59,5 @@ export function proxy(req) {
 }
 
 export const config = {
-  // /api/* is forwarded to the Express API (see next.config.js) and guarded there
-  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt).*)"],
 };

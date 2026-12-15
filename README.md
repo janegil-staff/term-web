@@ -27,3 +27,16 @@ npm run dev                  # http://localhost:3000 (start term-api first)
 - `/account/security`: 2FA setup (QR, manual key, recovery codes), new recovery codes, turning 2FA off, changing password
 - `/admin/users`: manage users (admin+), with license count, roles, enable/disable, 2FA reset
 - `/admin/companies`: companies and license limits (superadmin)
+
+## Deploy (Vercel)
+
+1. Push to `janegil-staff/term-web` and import it in Vercel (framework: Next.js, no build settings needed).
+   `vercel.json` pins the server region to Frankfurt (`fra1`), close to the API.
+2. Environment variables (Production + Preview):
+   - `API_URL`: the DigitalOcean app URL, e.g. `https://term-api-xxxxx.ondigitalocean.app`
+   - `PROXY_SECRET`: the same value as in term-api
+3. Add the Vercel URL (and any custom domain) to `CORS_ORIGINS` in term-api.
+4. Optional custom domain, e.g. `new.term.swissnor.com`: add it in Vercel → Domains and create the CNAME it shows at the DNS provider.
+
+`src/proxy.js` forwards `/api/*` to the API with the secret and the visitor's IP. Don't move this into
+`next.config.js` rewrites, because those can't add the secret header.

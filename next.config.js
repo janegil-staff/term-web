@@ -1,6 +1,4 @@
 // next.config.js
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
-
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -15,11 +13,7 @@ const nextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  // The browser only ever talks to this origin; /api/* is forwarded to the Express API,
-  // so the httpOnly session cookie is first-party and there's no CORS to deal with.
-  async rewrites() {
-    return [{ source: "/api/:path*", destination: `${API_URL}/api/:path*` }];
-  },
+  // /api/* is forwarded to the Express API by src/proxy.js (it adds the shared secret + client IP)
 };
 
 export default nextConfig;
