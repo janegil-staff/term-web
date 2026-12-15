@@ -1,0 +1,296 @@
+// src/components/admin/UsersAdmin.jsx
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import { ROLES, ROLE_LABELS, canManageRole } from "@/lib/roles";
+import { Alert, Badge, Button, Card, ConfirmButton, Field, Input, Modal, Select } from "../ui";
+
+const ONLINE_MS = 5 * 60_000;
+const ROLE_TONES = { superadmin: "purple", admin: "blue", user: "slate", readonly: "slate" };
+
+function formatDate(value) {
+  if (!value) return "Never";
+  return new Intl.DateTimeFormat("nb-NO", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+}
+
+function Status({ user }) {
+  if (!user.active) return <Badge tone="red">Disabled</Badge>;
+  if (user.locked) return <Badge tone="amber">Locked</Badge>;
+  if (user.lastSeenAt && Date.now() - new Date(user.lastSeenAt).getTime() < ONLINE_MS) return <Badge tone="green">Online</Badge>;
+  return <span className="text-xs text-slate-500">Last login {formatDate(user.lastLoginAt)}</span>;
+}
+
+function UserForm({ viewer, user, companies, defaultCompanyId, onSaved, onClose }) {
+  const isNew = !user;
+  const isSelf = user?.id === viewer.id;
+  const assignable = ROLES.filter((r) => canManageRole(viewer.role, r));
+  const [form, setForm] = useState({
+    name: user?.name ?? "",
+    username: user?.username ?? "",
+    email: user?.email ?? "",
+    password: "",
+    confirm: "",
+    role: user?.role ?? "user",
+    companyId: user?.company?.id ?? defaultCompanyId ?? companies[0]?.id ?? "",
+    active: user?.active ?? true,
+    allLocations: user?.locationAccess?.all ?? true,
+  });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  const isSuper = viewer.role === "superadmin";
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    setError("");
+    if (form.password !== form.confirm) return setError("The passwords don't match");
+    if (isNew && !form.password) return setError("Set a password for the new user");
+
+    const body = {
+      name: form.name,
+      username: form.username,
+      email: form.email,
+      locationAccess: { all: form.allLocations, locations: user?.locationAccess?.locations ?? [] },
+    };
+    if (form.password) body.password = form.password;
+    if (!isSelf) {
+      body.role = form.role;
+      if (!isNew) body.active = form.active;
+      if (isSuper && form.role !== "superadmin") body.companyId = form.companyId;
+    }
+
+    setLoading(true);
+    try {
+      if (isNew) await api("/api/users", { method: "POST", body });
+      else await api(`/api/users/${user.id}`, { method: "PATCH", body });
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      title={isNew ? "Add user" : "Edit user"}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="user-form" loading={loading}>Save</Button>
+        </>
+      }
+    >
+      <form id="user-form" onSubmit={onSubmit} className="space-y-4">
+        <Alert>{error}</Alert>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Name"><Input value={form.name} onChange={set("name")} required autoFocus /></Field>
+          <Field label="Login name"><Input value={form.username} onChange={set("username")} required autoComplete="off" /></Field>
+        </div>
+        <Field label="Email"><Input type="email" value={form.email} onChange={set("email")} required /></Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Password" hint={isNew ? "At least 10 characters" : "Leave blank to keep"}>
+            <Input type="password" autoComplete="new-password" value={form.password} onChange={set("password")} />
+          </Field>
+          <Field label="Confirm password">
+            <Input type="password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} />
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Role" hint={isSelf ? "You can't change your own role" : undefined}>
+            <Select value={form.role} onChange={set("role")} disabled={isSelf}>
+              {(isSelf ? [user.role] : assignable).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+            </Select>
+          </Field>
+          {isSuper && form.role !== "superadmin" && (
+            <Field label="Company">
+              <Select value={form.companyId} onChange={set("companyId")} disabled={isSelf}>
+                {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </Select>
+            </Field>
+          )}
+        </div>
+        {(form.role === "superadmin" || form.role === "admin") && (
+          <p className="text-xs text-slate-500">This role must set up two-factor authentication at first sign-in.</p>
+        )}
+        <div className="space-y-2 border-t border-slate-200 pt-4">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.allLocations} onChange={set("allLocations")} className="size-4 rounded border-slate-300" />
+            Can access all locations
+          </label>
+          {!form.allLocations && (
+            <p className="pl-6 text-xs text-slate-500">Choosing specific locations arrives with the Company module.</p>
+          )}
+          {!isNew && !isSelf && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={!form.active} onChange={(e) => setForm({ ...form, active: !e.target.checked })} className="size-4 rounded border-slate-300" />
+              Disabled
+            </label>
+          )}
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export function UsersAdmin({ viewer }) {
+  const isSuper = viewer.role === "superadmin";
+  const [users, setUsers] = useState([]);
+  const [license, setLicense] = useState(null);
+  const [companies, setCompanies] = useState([]);
+  const [companyFilter, setCompanyFilter] = useState("");
+  const [q, setQ] = useState("");
+  const [editing, setEditing] = useState(null); // null | "new" | user
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (companyFilter) params.set("company", companyFilter);
+      if (q.trim()) params.set("q", q.trim());
+      const data = await api(`/api/users?${params}`);
+      setUsers(data.users);
+      setLicense(data.license);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [companyFilter, q]);
+
+  useEffect(() => {
+    const t = setTimeout(load, 200);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  useEffect(() => {
+    if (isSuper) api("/api/companies").then((d) => setCompanies(d.companies)).catch(() => {});
+  }, [isSuper]);
+
+  async function action(fn, message) {
+    setError("");
+    setNotice("");
+    try {
+      await fn();
+      setNotice(message);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const noLicenses = license && license.available === 0;
+  const canAdd = !noLicenses;
+
+  return (
+    <Card
+      title="Manage users"
+      description={
+        license
+          ? `${users.length} registered user${users.length === 1 ? "" : "s"} · ${license.used} of ${license.max} licenses used${license.company && isSuper ? ` (${license.company})` : ""}`
+          : `${users.length} registered user${users.length === 1 ? "" : "s"}`
+      }
+      actions={
+        <>
+          <Button variant="secondary" onClick={load}>Refresh</Button>
+          <Button onClick={() => setEditing("new")} disabled={!canAdd} title={noLicenses ? "No available licenses" : undefined}>
+            Add user
+          </Button>
+        </>
+      }
+    >
+      <div className="mb-4 flex flex-wrap gap-3">
+        <Input placeholder="Search name, login or email" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
+        {isSuper && (
+          <Select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} className="max-w-xs">
+            <option value="">All companies</option>
+            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        <Alert>{error}</Alert>
+        <Alert tone="success">{notice}</Alert>
+        {noLicenses && <Alert tone="info">All licenses are in use. Disable a user, or ask Swissnor for more licenses.</Alert>}
+      </div>
+
+      <div className="-mx-5 mt-3 overflow-x-auto">
+        <table className="min-w-full text-sm">
+          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th className="px-5 py-2">Name</th>
+              <th className="px-3 py-2">Login name</th>
+              <th className="px-3 py-2">E-mail</th>
+              <th className="px-3 py-2">Role</th>
+              {isSuper && <th className="px-3 py-2">Company</th>}
+              <th className="px-3 py-2">2FA</th>
+              <th className="px-3 py-2">Status</th>
+              <th className="px-5 py-2"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {users.map((u) => {
+              const self = u.id === viewer.id;
+              const manageable = self || canManageRole(viewer.role, u.role);
+              return (
+                <tr key={u.id} className="hover:bg-slate-50/70">
+                  <td className="px-5 py-2.5 font-medium text-slate-900">
+                    {u.name} {self && <span className="text-xs font-normal text-slate-400">(you)</span>}
+                  </td>
+                  <td className="px-3 py-2.5 font-mono text-xs">{u.username}</td>
+                  <td className="px-3 py-2.5 text-slate-600">{u.email}</td>
+                  <td className="px-3 py-2.5"><Badge tone={ROLE_TONES[u.role]}>{ROLE_LABELS[u.role]}</Badge></td>
+                  {isSuper && <td className="px-3 py-2.5 text-slate-600">{u.company?.name ?? "—"}</td>}
+                  <td className="px-3 py-2.5">{u.twoFactorEnabled ? <Badge tone="green">On</Badge> : <Badge>Off</Badge>}</td>
+                  <td className="px-3 py-2.5"><Status user={u} /></td>
+                  <td className="px-5 py-2.5">
+                    {manageable && (
+                      <div className="flex justify-end gap-1.5">
+                        <Button size="sm" variant="secondary" onClick={() => setEditing(u)}>Edit</Button>
+                        {!self && u.twoFactorEnabled && (
+                          <ConfirmButton size="sm" confirmLabel="Confirm reset" onConfirm={() => action(() => api(`/api/users/${u.id}/reset-2fa`, { method: "POST" }), `Two-factor reset for ${u.name}. They'll set it up again at next sign-in.`)}>
+                            Reset 2FA
+                          </ConfirmButton>
+                        )}
+                        {!self && (
+                          <ConfirmButton size="sm" confirmLabel="Confirm delete" onConfirm={() => action(() => api(`/api/users/${u.id}`, { method: "DELETE" }), `${u.name} was deleted.`)}>
+                            Delete
+                          </ConfirmButton>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {!loading && users.length === 0 && (
+              <tr><td colSpan={8} className="px-5 py-8 text-center text-slate-500">No users found.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {editing && (
+        <UserForm
+          viewer={viewer}
+          user={editing === "new" ? null : editing}
+          companies={companies}
+          defaultCompanyId={companyFilter || undefined}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setNotice(editing === "new" ? "User added." : "User saved.");
+            setEditing(null);
+            load();
+          }}
+        />
+      )}
+    </Card>
+  );
+}
