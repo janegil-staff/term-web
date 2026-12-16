@@ -13,7 +13,7 @@ const MODULES = [
   { label: "Home", href: "/" },
   { label: "Company", href: null },
   { label: "Strategy", href: "/strategy" },
-  { label: "Assessment & Treatment", href: null },
+  { label: "Assessment & Treatment", href: "/assessment" },
   { label: "Incidents", href: null },
   { label: "Financing", href: null },
   { label: "Analytics", href: null },

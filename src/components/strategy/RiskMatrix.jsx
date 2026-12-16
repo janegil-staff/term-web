@@ -113,8 +113,9 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
               >
                 {view.probabilities.map((p, r) => (
                   <div key={p.key} className="contents">
-                    <div className="flex items-center pr-1 text-xs font-medium text-slate-600 sm:text-sm">
+                    <div className="flex flex-col justify-center pr-1 text-xs font-medium text-slate-600 sm:text-sm">
                       {p.label}
+                      {p.frequencyLabel && <span className="text-[10px] font-normal text-slate-400 sm:text-xs">{p.frequencyLabel}</span>}
                     </div>
                     {view.matrix[r].map((key, c) => {
                       const level = levels.get(key);

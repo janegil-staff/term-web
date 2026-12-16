@@ -9,7 +9,7 @@ export const metadata = { title: "Home" };
 const MODULES = [
   ["Company", "Locations, organisation and business units"],
   ["Strategy", "Risk appetite and strategic objectives", "/strategy"],
-  ["Assessment & Treatment", "Risk scenarios, recommendations and treatment plans"],
+  ["Assessment & Treatment", "Risk scenarios, recommendations and treatment plans", "/assessment"],
   ["Incidents", "Register and follow up incidents"],
   ["Financing", "Insurance and risk financing"],
   ["Analytics", "Earnings variability by risk exposure"],
