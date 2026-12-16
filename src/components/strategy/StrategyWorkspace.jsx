@@ -94,8 +94,8 @@ export function StrategyWorkspace({ user, initialTab, initialCompany }) {
 
   /** Sends a change and swaps in the saved settings. Throws so the panel can stay in edit mode. */
   const save = useCallback(
-    async (path, body, message = "Changes saved") => {
-      const result = await api(`/api/strategy/${path}${query}`, { method: path === "reset" ? "POST" : "PUT", body });
+    async (path, body, message = "Changes saved", method = path === "reset" ? "POST" : "PUT") => {
+      const result = await api(`/api/strategy/${path}${query}`, { method, body });
       setData(result);
       setNotice(message);
       return result.strategy;

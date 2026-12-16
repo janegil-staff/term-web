@@ -26,9 +26,11 @@ function SearchIcon() {
   );
 }
 
+const NEW = -1; // editIndex while adding an exposure
+
 export function SeverityPanel({ strategy, canEdit, save }) {
   const [query, setQuery] = useState("");
-  const [editIndex, setEditIndex] = useState(null);
+  const [editIndex, setEditIndex] = useState(null); // null = closed, NEW = adding, else the row being edited
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -48,14 +50,39 @@ export function SeverityPanel({ strategy, canEdit, save }) {
     setError("");
     setEditIndex(i);
   };
+  const openNew = () => {
+    setDraft({ name: "", definitions: severities.map(() => "") });
+    setError("");
+    setEditIndex(NEW);
+  };
   const close = () => setEditIndex(null);
+  const isNew = editIndex === NEW;
+  const editing = editIndex !== null && !isNew ? exposures[editIndex] : null;
 
   const submit = async () => {
     setSaving(true);
     setError("");
     try {
-      const next = exposures.map((e, i) => (i === editIndex ? { key: e.key, ...draft } : e));
-      await save("exposures", { exposures: next }, `“${draft.name}” saved`);
+      if (isNew) {
+        await save("exposures", draft, `“${draft.name.trim()}” added`, "POST");
+        setQuery("");
+      } else {
+        const next = exposures.map((e, i) => (i === editIndex ? { key: e.key, ...draft } : e));
+        await save("exposures", { exposures: next }, `“${draft.name}” saved`);
+      }
+      close();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async () => {
+    setSaving(true);
+    setError("");
+    try {
+      await save(`exposures/${encodeURIComponent(editing.key)}`, undefined, `“${editing.name}” deleted`, "DELETE");
       close();
     } catch (e) {
       setError(e.message);
@@ -86,9 +113,14 @@ export function SeverityPanel({ strategy, canEdit, save }) {
       description={`What “${severities.map((s) => s.label).join("”, “")}” means for each kind of exposure.`}
       actions={
         canEdit && (
-          <ConfirmButton variant="ghost" size="sm" confirmLabel="Click again to reset all" onConfirm={resetAll}>
-            Reset to defaults
-          </ConfirmButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <ConfirmButton variant="ghost" size="sm" confirmLabel="Click again to reset all" onConfirm={resetAll}>
+              Reset to defaults
+            </ConfirmButton>
+            <Button size="sm" onClick={openNew}>
+              + New exposure
+            </Button>
+          </div>
         )
       }
     >
@@ -180,14 +212,25 @@ export function SeverityPanel({ strategy, canEdit, save }) {
       <Modal
         open={editIndex !== null}
         onClose={close}
-        title={editIndex !== null ? `Edit ${exposures[editIndex].name}` : ""}
+        title={isNew ? "New risk exposure" : editing ? `Edit ${editing.name}` : ""}
         footer={
           <>
+            {editing && exposures.length > 1 && (
+              <ConfirmButton
+                variant="ghost"
+                confirmLabel="Click again to delete"
+                onConfirm={remove}
+                disabled={saving}
+                className="mr-auto"
+              >
+                Delete
+              </ConfirmButton>
+            )}
             <Button variant="secondary" onClick={close} disabled={saving}>
               Cancel
             </Button>
-            <Button onClick={submit} loading={saving}>
-              Save
+            <Button onClick={submit} loading={saving} disabled={!draft?.name.trim()}>
+              {isNew ? "Add exposure" : "Save"}
             </Button>
           </>
         }
@@ -197,7 +240,12 @@ export function SeverityPanel({ strategy, canEdit, save }) {
             <Alert>{error}</Alert>
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">Exposure name</span>
-              <Input value={draft.name} maxLength={120} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
+              <Input
+                value={draft.name}
+                maxLength={120}
+                autoFocus={isNew}
+                placeholder={isNew ? "e.g. Cyber exposure" : undefined}
+                onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
             </label>
             {severities.map((s, i) => (
               <label key={s.key} className="block">
