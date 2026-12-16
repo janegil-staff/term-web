@@ -4,10 +4,12 @@
 import { useEffect, useState } from "react";
 import { Alert, Button } from "@/components/ui";
 import { api } from "@/lib/api";
+import { setCurrency } from "@/lib/currency";
 import { ReportDocument } from "./ReportDocument";
 import { useReportData } from "./useReportData";
 
 export function PrintReport({ reportId, user, initialCompany }) {
+  setCurrency(user.company?.currency);
   const query = user.role === "superadmin" && initialCompany ? `?company=${encodeURIComponent(initialCompany)}` : "";
   const { data, error: dataError } = useReportData(query);
   const [report, setReport] = useState(null);

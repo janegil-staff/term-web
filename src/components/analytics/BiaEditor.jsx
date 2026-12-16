@@ -7,15 +7,17 @@ import { Alert, Button, ConfirmButton, Input, Select } from "@/components/ui";
 import { Drawer, Labeled, Metric, NumberInput, Section, textareaClass } from "@/components/assessment/fields";
 import { biaResults, MAX_MONTHS } from "@/lib/biaMath";
 import { formatDate, formatMoney } from "@/lib/format";
+import { currency } from "@/lib/currency";
+import { LocationPicker } from "@/components/company/LocationPicker";
 
 const LEVELS = Array.from({ length: 11 }, (_, i) => i * 10);
 const MONTHS = Array.from({ length: MAX_MONTHS + 1 }, (_, i) => i);
 
 export function newBia({ ownerId, exposure }) {
-  return { id: null, owner: ownerId ?? null, exposure, description: "", monthlyGrossProfit: 0, factors: [], scenario: null };
+  return { id: null, owner: ownerId ?? null, exposure, description: "", locations: [], monthlyGrossProfit: 0, factors: [], scenario: null };
 }
 
-const FIELDS = ["owner", "exposure", "description", "monthlyGrossProfit", "factors"];
+const FIELDS = ["owner", "exposure", "description", "locations", "monthlyGrossProfit", "factors"];
 const toPayload = (b) => Object.fromEntries(FIELDS.map((f) => [f, b[f]]));
 
 /** Months 0–36 as a strip, shaded by how much of the business is lost. */
@@ -40,7 +42,7 @@ export function ImpactTimeline({ buckets }) {
   );
 }
 
-export function BiaEditor({ initial, strategy, people, scenarios, canEdit, companyParam = "", onSave, onCreateScenario, onDelete, onClose }) {
+export function BiaEditor({ initial, strategy, people, scenarios, structure, canEdit, companyParam = "", onSave, onCreateScenario, onDelete, onClose }) {
   const [draft, setDraft] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -51,7 +53,8 @@ export function BiaEditor({ initial, strategy, people, scenarios, canEdit, compa
   const readOnly = !canEdit;
   const isNew = !draft.id;
   const dirty = JSON.stringify(toPayload(draft)) !== JSON.stringify(toPayload(initial));
-  const results = biaResults(draft);
+  const results = biaResults(draft, structure.locations);
+  const fromLocations = results.basisSource === "locations";
   const linked = scenarios.find((s) => s.id === draft.scenario);
   const requestClose = () => (dirty && canEdit ? setConfirmClose(true) : onClose());
 
@@ -118,9 +121,21 @@ export function BiaEditor({ initial, strategy, people, scenarios, canEdit, compa
               {people.map((p) => <option key={p.id} value={p.id}>{p.name}{p.active ? "" : " (disabled)"}</option>)}
             </Select>
           </Labeled>
-          <Labeled label="Monthly gross profit at risk (NOK)" hint="What the affected business earns per month">
-            <NumberInput value={draft.monthlyGrossProfit} onChange={(v) => set({ monthlyGrossProfit: v })} />
-          </Labeled>
+          <div className="sm:col-span-2">
+            <div className="mb-1 text-sm font-medium text-slate-700">Affected locations</div>
+            <LocationPicker value={draft.locations ?? []} structure={structure} onChange={(locations) => set({ locations })} disabled={readOnly} allLabel="None — type the gross profit" />
+          </div>
+          {fromLocations ? (
+            <div className="rounded-md bg-slate-50 px-3 py-2 text-sm ring-1 ring-slate-200 sm:col-span-2">
+              <div className="text-slate-500">Monthly gross profit at risk</div>
+              <div className="font-semibold text-slate-900 tabular-nums">{formatMoney(results.monthlyBasis)} {currency()}</div>
+              <div className="text-xs text-slate-500">The locations&apos; annual gross profit ÷ 12 — change it under Company.</div>
+            </div>
+          ) : (
+            <Labeled label={`Monthly gross profit at risk (${currency()})`} hint="What the affected business earns per month">
+              <NumberInput value={draft.monthlyGrossProfit} onChange={(v) => set({ monthlyGrossProfit: v })} />
+            </Labeled>
+          )}
           <Labeled label="Description" className="sm:col-span-2">
             <textarea rows={3} maxLength={5000} value={draft.description} onChange={(e) => set({ description: e.target.value })} className={textareaClass} placeholder="What disruption is analysed?" />
           </Labeled>
@@ -173,7 +188,7 @@ export function BiaEditor({ initial, strategy, people, scenarios, canEdit, compa
                       {LEVELS.map((l) => <option key={l} value={l}>{l}%</option>)}
                     </Select>
                   </Labeled>
-                  <Labeled label="Extra cost (NOK)">
+                  <Labeled label={`Extra cost (${currency()})`}>
                     <NumberInput value={f.extraCost} onChange={(v) => setFactor(i, { extraCost: v })} />
                   </Labeled>
                   {canEdit && (
@@ -196,7 +211,7 @@ export function BiaEditor({ initial, strategy, people, scenarios, canEdit, compa
           <Metric label="Period" value={`${results.periodMonths} mo`} />
           <Metric label="Lost gross profit" value={formatMoney(results.lostGrossProfit)} />
           <Metric label="Extra costs" value={formatMoney(results.extraCost)} />
-          <Metric label="BI loss (NOK)" value={formatMoney(results.biLoss)} tone="red" />
+          <Metric label={`BI loss (${currency()})`} value={formatMoney(results.biLoss)} tone="red" />
         </div>
       </Section>
     </Drawer>

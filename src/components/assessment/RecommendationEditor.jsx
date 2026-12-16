@@ -8,6 +8,7 @@ import { RECOMMENDATION_STATUSES, RISK_TREATMENTS } from "@/lib/assessmentOption
 import { formatMoney, formatYears } from "@/lib/format";
 import { evaluateRecommendation } from "@/lib/riskMath";
 import { Drawer, Labeled, LevelPanel, Metric, NumberInput, Section, textareaClass } from "./fields";
+import { currency } from "@/lib/currency";
 
 /** Defaults for a new recommendation: starts from the scenario's current situation. */
 export function newRecommendation(scenario) {
@@ -134,16 +135,16 @@ export function RecommendationEditor({ open, initial, scenarioEal, scenarioLevel
               ))}
             </Select>
           </Labeled>
-          <Labeled label="Target loss (NOK)" className="sm:col-span-1">
+          <Labeled label={`Target loss (${currency()})`} className="sm:col-span-1">
             <NumberInput value={rec.targetLoss} onChange={(v) => set({ targetLoss: v })} />
           </Labeled>
           <div className="hidden sm:block" />
-          <Labeled label="Target net income loss (NOK)">
+          <Labeled label={`Target net income loss (${currency()})`}>
             <NumberInput value={rec.targetNetIncomeLoss} onChange={(v) => set({ targetNetIncomeLoss: v })} />
           </Labeled>
         </fieldset>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Metric label="Target annual loss (NOK)" value={formatMoney(results.targetAnnualLoss)} sub={`Now ${formatMoney(scenarioEal)}`} />
+          <Metric label={`Target annual loss (${currency()})`} value={formatMoney(results.targetAnnualLoss)} sub={`Now ${formatMoney(scenarioEal)}`} />
           <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2.5 ring-1 ring-slate-200">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Level</div>
             <div className="flex flex-1 flex-wrap items-center justify-end gap-1.5 text-sm">
@@ -157,10 +158,10 @@ export function RecommendationEditor({ open, initial, scenarioEal, scenarioLevel
 
       <Section title="Cost" description="Discounted over the investment life time.">
         <fieldset disabled={readOnly} className="grid grid-cols-2 gap-3">
-          <Labeled label="Implementation (NOK)">
+          <Labeled label={`Implementation (${currency()})`}>
             <NumberInput value={rec.implementationCost} onChange={(v) => set({ implementationCost: v })} />
           </Labeled>
-          <Labeled label="Annual operation (NOK)">
+          <Labeled label={`Annual operation (${currency()})`}>
             <NumberInput value={rec.annualOperationCost} onChange={(v) => set({ annualOperationCost: v })} />
           </Labeled>
           <Labeled label="Life time">
@@ -174,7 +175,7 @@ export function RecommendationEditor({ open, initial, scenarioEal, scenarioLevel
 
       <Section title="Result">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <Metric big label="NPV (NOK)" value={formatMoney(results.npv)} tone={results.npv > 0 ? "green" : results.npv < 0 ? "red" : "slate"} />
+          <Metric big label={`NPV (${currency()})`} value={formatMoney(results.npv)} tone={results.npv > 0 ? "green" : results.npv < 0 ? "red" : "slate"} />
           <Metric big label="Payback" value={formatYears(results.paybackYears)} tone="blue" />
           <Metric label="Expected annual benefit" value={formatMoney(results.annualBenefit)} tone={results.annualBenefit > 0 ? "green" : "red"} />
           <Metric label="Cost of risk without" value={formatMoney(results.costWithout)} />

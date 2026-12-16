@@ -11,7 +11,7 @@ import { LogoutButton } from "./LogoutButton";
 // Same modules as the old TERM menu. `href: null` = not migrated yet.
 const MODULES = [
   { label: "Home", href: "/" },
-  { label: "Company", href: null },
+  { label: "Company", href: "/company" },
   { label: "Strategy", href: "/strategy" },
   { label: "Assessment & Treatment", href: "/assessment" },
   { label: "Incidents", href: "/incidents" },

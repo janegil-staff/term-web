@@ -9,6 +9,9 @@ import { formatCompact, formatMoney } from "@/lib/format";
 import { BiaEditor, newBia } from "./BiaEditor";
 import { CorrelationEditor, newCorrelation } from "./CorrelationEditor";
 import { SimulationPanel } from "./SimulationPanel";
+import { currency } from "@/lib/currency";
+import { locationIdsFor, matchesLocations } from "@/lib/locations";
+import { LocationFilter } from "@/components/company/LocationPicker";
 
 const TABS = [
   { key: "bia", label: "Business impact" },
@@ -34,6 +37,7 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [exposure, setExposure] = useState("");
+  const [location, setLocation] = useState(null);
   const [tab, setTab] = useState("bia");
   const [editingBia, setEditingBia] = useState(null);
   const [editingCorrelation, setEditingCorrelation] = useState(null);
@@ -78,14 +82,17 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
 
   const view = useMemo(() => {
     if (!data) return null;
-    const scenarios = exposure ? data.scenarios.filter((s) => s.exposure === exposure) : data.scenarios;
+    const wanted = locationIdsFor(location, data.structure);
+    const keep = (x) => (!exposure || x.exposure === exposure) && matchesLocations(x.locations, wanted, location?.exclusively);
+    const scenarios = data.scenarios.filter(keep);
     const ids = new Set(scenarios.map((s) => s.id));
+    const filtered = Boolean(exposure || wanted);
     return {
-      bias: exposure ? data.bias.filter((b) => b.exposure === exposure) : data.bias,
+      bias: data.bias.filter(keep),
       scenarios,
-      correlations: exposure ? data.correlations.filter((c) => ids.has(c.scenarioA) || ids.has(c.scenarioB)) : data.correlations,
+      correlations: filtered ? data.correlations.filter((c) => ids.has(c.scenarioA) || ids.has(c.scenarioB)) : data.correlations,
     };
-  }, [data, exposure]);
+  }, [data, exposure, location]);
 
   /* ---------- BIA actions ---------- */
 
@@ -165,7 +172,7 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
             What disruptions cost over time, how risks trigger each other, and how bad a year can get.
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-end">
           {superadmin && (
             <label className="w-full sm:w-56">
               <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Company</span>
@@ -183,6 +190,12 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
                 {data.strategy.exposures.map((e) => <option key={e.key} value={e.key}>{e.name}</option>)}
               </Select>
             </label>
+          )}
+          {data?.structure.locations.length > 0 && (
+            <div className="w-full sm:w-80">
+              <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Location</span>
+              <LocationFilter value={location} structure={data.structure} onChange={setLocation} />
+            </div>
           )}
         </div>
       </div>
@@ -205,7 +218,7 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Impact analyses" value={view.bias.length} sub={`${view.bias.filter((b) => !b.scenario).length} without a risk scenario`} />
-            <Stat label="Total BI loss" value={formatCompact(totalBi)} sub="NOK, all analyses" tone={totalBi ? "text-red-700" : ""} />
+            <Stat label="Total BI loss" value={formatCompact(totalBi)} sub={`${currency()}, all analyses`} tone={totalBi ? "text-red-700" : ""} />
             <Stat label="Correlations" value={view.correlations.length} sub="Between risk scenarios" />
             <Stat label="Risk scenarios" value={view.scenarios.length} sub="Used in the simulation" />
           </div>
@@ -314,6 +327,7 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
           strategy={data.strategy}
           people={data.people}
           scenarios={data.scenarios}
+          structure={data.structure}
           canEdit={data.canEdit}
           companyParam={companyParam}
           onSave={onSaveBia}

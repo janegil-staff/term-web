@@ -11,13 +11,16 @@ import { INCIDENT_STATUSES } from "@/lib/assessmentOptions";
 import { lossForecast, lossHistory } from "@/lib/financingMath";
 import { formatCompact, formatMoney, formatNumber } from "@/lib/format";
 import { LossFactorTable } from "./LossFactorTable";
+import { currency } from "@/lib/currency";
+import { locationIdsFor, matchesLocations } from "@/lib/locations";
+import { LocationFilter } from "@/components/company/LocationPicker";
 
 const TABS = [
   { key: "history", label: "Loss history" },
   { key: "forecast", label: "Loss forecasting" },
   { key: "factors", label: "Loss factors" },
 ];
-const EMPTY_FILTERS = { q: "", exposure: "", owner: "", status: "", from: "", to: "" };
+const EMPTY_FILTERS = { q: "", exposure: "", owner: "", status: "", from: "", to: "", location: null };
 const deductibleLabel = (d) => (d == null ? "No limit" : formatMoney(d));
 
 function Stat({ label, value, sub, tone }) {
@@ -63,7 +66,7 @@ function HistorySection({ rows, from, to }) {
             { name: "Ultimate loss", color: SERIES_COLORS[3], values: rows.map((r) => r.ultimate) },
           ]}
           format={formatCompact}
-          yLabel="NOK"
+          yLabel={`${currency()}`}
         />
       ) : (
         <div className="overflow-x-auto rounded-lg ring-1 ring-slate-200">
@@ -77,7 +80,7 @@ function HistorySection({ rows, from, to }) {
                 <th className="px-3 py-2.5">Incurred</th>
                 <th className="px-3 py-2.5">Dev. factor</th>
                 <th className="px-3 py-2.5">Trend</th>
-                <th className="px-3 py-2.5">Ultimate (NOK)</th>
+                <th className="px-3 py-2.5">Ultimate ({currency()})</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-right tabular-nums">
@@ -163,7 +166,7 @@ function ForecastSection({ rows, deductibles, from, to, canEdit, onSaveDeductibl
 
       {editing && (
         <div className="mb-4 rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
-          <div className="mb-2 text-sm font-medium text-slate-700">Per claim deductibles (NOK)</div>
+          <div className="mb-2 text-sm font-medium text-slate-700">Per claim deductibles ({currency()})</div>
           <div className="flex flex-wrap items-center gap-2">
             {draft.map((d, i) => (
               <div key={i} className="flex items-center gap-1">
@@ -191,8 +194,8 @@ function ForecastSection({ rows, deductibles, from, to, canEdit, onSaveDeductibl
             { name: "Transferred loss (history)", color: SERIES_COLORS[2], values: chartRows.map((r) => r.transferred) },
           ]}
           format={formatCompact}
-          yLabel="NOK per year"
-          xLabel="Per claim deductible (NOK)"
+          yLabel={`${currency()} per year`}
+          xLabel={`Per claim deductible (${currency()})`}
         />
       ) : (
         <>
@@ -316,7 +319,9 @@ export function FinancingWorkspace({ user, initialCompany }) {
     const from = Number(filters.from) || earliestClaim;
     const to = Number(filters.to) || thisYear;
     const q = filters.q.trim().toLowerCase();
+    const wantedLocations = locationIdsFor(filters.location, data.structure);
     const claims = data.claims.filter((c) => {
+      if (!matchesLocations(c.locations, wantedLocations, filters.location?.exclusively)) return false;
       const y = Number(c.dateIncurred.slice(0, 4));
       if (y < from || y > to) return false;
       if (q && ![c.description, c.reference, c.refLabel].some((t) => t?.toLowerCase().includes(q))) return false;
@@ -326,6 +331,7 @@ export function FinancingWorkspace({ user, initialCompany }) {
       return true;
     });
     const scenarios = data.scenarios.filter((s) => {
+      if (!matchesLocations(s.locations, wantedLocations, filters.location?.exclusively)) return false;
       if (q && !s.description?.toLowerCase().includes(q)) return false;
       if (filters.exposure && s.exposure !== filters.exposure) return false;
       if (filters.owner && s.owner !== filters.owner) return false;
@@ -393,9 +399,9 @@ export function FinancingWorkspace({ user, initialCompany }) {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Claims" value={computed.claims.length} sub={`${computed.from}–${computed.to}`} />
-            <Stat label="Ultimate loss" value={formatCompact(computed.history.reduce((s, r) => s + r.ultimate, 0))} sub="Developed and trended, NOK" tone="text-red-700" />
-            <Stat label="Expected annual loss" value={formatCompact(noLimit.retained)} sub="Weighted from history, NOK/yr" />
-            <Stat label="Scenario annual loss" value={formatCompact(noLimit.scenarioRetained)} sub={`Target ${formatCompact(noLimit.targetRetained)} NOK/yr`} />
+            <Stat label="Ultimate loss" value={formatCompact(computed.history.reduce((s, r) => s + r.ultimate, 0))} sub={`Developed and trended, ${currency()}`} tone="text-red-700" />
+            <Stat label="Expected annual loss" value={formatCompact(noLimit.retained)} sub={`Weighted from history, ${currency()}/yr`} />
+            <Stat label="Scenario annual loss" value={formatCompact(noLimit.scenarioRetained)} sub={`Target ${formatCompact(noLimit.targetRetained)} ${currency()}/yr`} />
           </div>
 
           {tab !== "factors" && (
@@ -432,6 +438,11 @@ export function FinancingWorkspace({ user, initialCompany }) {
                   <option value="">To {thisYear}</option>
                   {allYears.map((y) => <option key={y} value={y}>{y}</option>)}
                 </Select>
+                {data.structure.locations.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <LocationFilter value={filters.location} structure={data.structure} onChange={(location) => setFilter({ location })} />
+                  </div>
+                )}
               </div>
               {activeFilters > 0 && (
                 <div className="text-right text-sm">

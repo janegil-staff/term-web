@@ -7,10 +7,13 @@ import { cx } from "@/components/assessment/fields";
 import { api } from "@/lib/api";
 import { INCIDENT_STATUSES, INCIDENT_TYPES } from "@/lib/assessmentOptions";
 import { formatCompact, formatMoney } from "@/lib/format";
+import { locationIdsFor, matchesLocations } from "@/lib/locations";
+import { LocationFilter } from "@/components/company/LocationPicker";
 import { IncidentEditor, newIncident } from "./IncidentEditor";
 import { IncidentTable, IncidentYearChart } from "./IncidentViews";
+import { currency } from "@/lib/currency";
 
-const EMPTY_FILTERS = { q: "", exposure: "", owner: "", type: "", status: "", from: "", to: "", scenario: "" };
+const EMPTY_FILTERS = { q: "", exposure: "", owner: "", type: "", status: "", from: "", to: "", scenario: "", location: null };
 
 function Stat({ label, value, sub, tone }) {
   return (
@@ -89,7 +92,9 @@ export function IncidentsWorkspace({ user, initialCompany, initialScenario }) {
   const filtered = useMemo(() => {
     if (!data) return [];
     const q = filters.q.trim().toLowerCase();
+    const wantedLocations = locationIdsFor(filters.location, data.structure);
     return data.incidents.filter((i) => {
+      if (!matchesLocations(i.locations, wantedLocations, filters.location?.exclusively)) return false;
       if (q && ![i.description, i.causes, i.consequence, i.reference, i.refLabel].some((t) => t?.toLowerCase().includes(q))) return false;
       if (filters.exposure && i.exposure !== filters.exposure) return false;
       if (filters.owner && i.owner !== filters.owner) return false;
@@ -193,8 +198,8 @@ export function IncidentsWorkspace({ user, initialCompany, initialScenario }) {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Incidents" value={stats.count} sub={activeFilters ? "Matching the filters" : "Registered"} />
-            <Stat label="Incurred loss" value={formatCompact(stats.incurred)} sub={`NOK ${formatMoney(stats.retained)} retained`} tone={stats.incurred ? "text-red-700" : ""} />
-            <Stat label="Open claims" value={stats.open} sub={stats.open ? `NOK ${formatCompact(stats.reserves)} in reserves` : "None open"} />
+            <Stat label="Incurred loss" value={formatCompact(stats.incurred)} sub={`${currency()} ${formatMoney(stats.retained)} retained`} tone={stats.incurred ? "text-red-700" : ""} />
+            <Stat label="Open claims" value={stats.open} sub={stats.open ? `${currency()} ${formatCompact(stats.reserves)} in reserves` : "None open"} />
             <Stat label="Not linked" value={stats.unlinked} sub={`${stats.nearMisses} near miss${stats.nearMisses === 1 ? "" : "es"}`} tone={stats.unlinked ? "text-amber-600" : "text-emerald-600"} />
           </div>
 
@@ -246,7 +251,12 @@ export function IncidentsWorkspace({ user, initialCompany, initialScenario }) {
                   {yearOptions}
                 </Select>
               </div>
-              <Select value={filters.scenario} onChange={(e) => setFilter({ scenario: e.target.value })} aria-label="Risk scenario" className="sm:col-span-2 lg:col-span-4 xl:col-span-7">
+              {data.structure.locations.length > 0 && (
+                <div className="sm:col-span-2 lg:col-span-2 xl:col-span-3">
+                  <LocationFilter value={filters.location} structure={data.structure} onChange={(location) => setFilter({ location })} />
+                </div>
+              )}
+              <Select value={filters.scenario} onChange={(e) => setFilter({ scenario: e.target.value })} aria-label="Risk scenario" className={data.structure.locations.length ? "sm:col-span-2 lg:col-span-2 xl:col-span-4" : "sm:col-span-2 lg:col-span-4 xl:col-span-7"}>
                 <option value="">Any risk scenario</option>
                 <option value="none">Not linked to a scenario</option>
                 {scenarios.map((s) => <option key={s.id} value={s.id}>{s.refLabel} · {s.description.slice(0, 80)}</option>)}
@@ -292,6 +302,7 @@ export function IncidentsWorkspace({ user, initialCompany, initialScenario }) {
           strategy={strategy}
           people={people}
           scenarios={scenarios}
+          structure={data.structure}
           canEdit={data.canEdit}
           companyParam={superadmin && companyId ? `&company=${encodeURIComponent(companyId)}` : ""}
           onSave={onSave}

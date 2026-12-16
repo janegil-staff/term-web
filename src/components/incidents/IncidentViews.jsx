@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui";
 import { cx } from "@/components/assessment/fields";
 import { INCIDENT_TYPES } from "@/lib/assessmentOptions";
 import { formatCompact, formatDate, formatMoney } from "@/lib/format";
+import { currency } from "@/lib/currency";
 
 const TYPE_TONE = { claim: "red", near_miss: "amber", success: "green" };
 const labelOf = (list, key) => list.find((x) => x.key === key)?.label ?? key;
@@ -44,7 +45,7 @@ export function IncidentTable({ incidents, exposureName, personName, scenarioRef
               <th className="hidden px-3 py-3 xl:table-cell">Risk exposure</th>
               <th className="px-3 py-3">Status</th>
               <th className="hidden px-3 py-3 lg:table-cell">Owner</th>
-              <th className="px-3 py-3 text-right">Loss / gain (NOK)</th>
+              <th className="px-3 py-3 text-right">Loss / gain ({currency()})</th>
               <th className="px-3 py-3">Scenario</th>
             </tr>
           </thead>

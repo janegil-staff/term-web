@@ -7,6 +7,7 @@ import { INCIDENT_TYPES, RECOMMENDATION_STATUSES, RISK_TREATMENTS } from "@/lib/
 import { lossForecast, lossHistory } from "@/lib/financingMath";
 import { formatCompact, formatDate, formatMoney, formatYears } from "@/lib/format";
 import { CHART_LABELS } from "@/lib/reportBlocks";
+import { currency } from "@/lib/currency";
 
 const labelOf = (list, key) => list.find((x) => x.key === key)?.label ?? key;
 const th = "border-b border-slate-300 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-600";
@@ -96,7 +97,7 @@ function Chart({ block, data, levels }) {
       .sort((a, b) => (levels.get(b.scenario.currentLevel)?.rank ?? 0) - (levels.get(a.scenario.currentLevel)?.rank ?? 0) || b.npv - a.npv)
       .slice(0, 25)
       .map((r) => ({ key: r.id, label: `${r.scenario.refLabel} · ${r.name}`, value: r.npv, color: levels.get(r.scenario.currentLevel)?.color }));
-    return <>{title}<HBars rows={rows} /><p className="mt-1 text-[11px] text-slate-500">Bar colour = the scenario&apos;s current risk level. NPV in NOK.</p></>;
+    return <>{title}<HBars rows={rows} /><p className="mt-1 text-[11px] text-slate-500">Bar colour = the scenario&apos;s current risk level. NPV in {currency()}.</p></>;
   }
 
   if (chart === "scenariosByExposure") {
@@ -106,7 +107,7 @@ function Chart({ block, data, levels }) {
       .sort((a, b) => b[1] - a[1])
       .map(([k, v]) => ({ key: k, label: data.strategy.exposures.find((e) => e.key === k)?.name ?? k, value: v }));
     if (!rows.length) return <>{title}<Empty>No risk scenarios registered.</Empty></>;
-    return <>{title}<HBars rows={rows} /><p className="mt-1 text-[11px] text-slate-500">NOK per year.</p></>;
+    return <>{title}<HBars rows={rows} /><p className="mt-1 text-[11px] text-slate-500">{currency()} per year.</p></>;
   }
 
   const from = Math.min(thisYear, ...data.claims.map((c) => Number(c.dateIncurred.slice(0, 4))));
@@ -150,7 +151,7 @@ function Chart({ block, data, levels }) {
           { name: "Transferred loss (history)", color: SERIES_COLORS[2], values: rows.map((r) => r.transferred) },
         ]}
         format={formatCompact}
-        xLabel="Per claim deductible (NOK)"
+        xLabel={`Per claim deductible (${currency()})`}
         height={220}
       />
     </div>
@@ -173,7 +174,7 @@ export function LiveBlock({ block, data, levels }) {
         .sort((a, b) => (levels.get(b.currentLevel)?.rank ?? 0) - (levels.get(a.currentLevel)?.rank ?? 0) || b.expectedAnnualLoss - a.expectedAnnualLoss);
       if (!rows.length) return <Empty>No risk scenarios match.</Empty>;
       return (
-        <Table head={[["Ref"], ["Description"], ["Risk exposure"], ["Owner"], ["EAL (NOK)", "text-right"], ["Level"]]}>
+        <Table head={[["Ref"], ["Description"], ["Risk exposure"], ["Owner"], [`EAL (${currency()})`, "text-right"], ["Level"]]}>
           {rows.map((s) => (
             <tr key={s.id} className="break-inside-avoid">
               <td className={`${td} font-mono text-xs whitespace-nowrap`}>{s.refLabel}</td>
@@ -194,7 +195,7 @@ export function LiveBlock({ block, data, levels }) {
         .filter((r) => !o.status || o.status === "all" || r.status === o.status);
       if (!rows.length) return <Empty>No recommendations match.</Empty>;
       return (
-        <Table head={[["Scenario"], ["Recommendation"], ["Status"], ["NPV (NOK)", "text-right"], ["Payback"], ["Target"]]}>
+        <Table head={[["Scenario"], ["Recommendation"], ["Status"], [`NPV (${currency()})`, "text-right"], ["Payback"], ["Target"]]}>
           {rows.map((r) => (
             <tr key={r.id} className="break-inside-avoid">
               <td className={`${td} font-mono text-xs whitespace-nowrap`}>{r.scenario.refLabel}</td>
@@ -216,7 +217,7 @@ export function LiveBlock({ block, data, levels }) {
       const rows = data.incidents.filter((i) => !o.type || o.type === "all" || i.type === o.type);
       if (!rows.length) return <Empty>No incidents match.</Empty>;
       return (
-        <Table head={[["Ref"], ["Date"], ["Type"], ["Description"], ["Status"], ["Loss / gain (NOK)", "text-right"]]}>
+        <Table head={[["Ref"], ["Date"], ["Type"], ["Description"], ["Status"], [`Loss / gain (${currency()})`, "text-right"]]}>
           {rows.map((i) => (
             <tr key={i.id} className="break-inside-avoid">
               <td className={`${td} font-mono text-xs whitespace-nowrap`}>{i.refLabel}</td>
@@ -236,7 +237,7 @@ export function LiveBlock({ block, data, levels }) {
     case "bia": {
       if (!data.bias.length) return <Empty>No business impact analyses registered.</Empty>;
       return (
-        <Table head={[["Ref"], ["Description"], ["Risk exposure"], ["Period"], ["BI loss (NOK)", "text-right"]]}>
+        <Table head={[["Ref"], ["Description"], ["Risk exposure"], ["Period"], [`BI loss (${currency()})`, "text-right"]]}>
           {data.bias.map((b) => (
             <tr key={b.id} className="break-inside-avoid">
               <td className={`${td} font-mono text-xs whitespace-nowrap`}>{b.refLabel}</td>

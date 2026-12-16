@@ -7,11 +7,14 @@ import { levelMap } from "@/components/strategy/shared";
 import { api } from "@/lib/api";
 import { POTENTIAL_EFFECTS } from "@/lib/assessmentOptions";
 import { formatCompact, formatMoney } from "@/lib/format";
+import { locationIdsFor, matchesLocations } from "@/lib/locations";
+import { LocationFilter } from "@/components/company/LocationPicker";
 import { cx } from "./fields";
 import { ScenarioEditor, newScenario } from "./ScenarioEditor";
 import { ScenarioHeatmap, ScenarioTable } from "./ScenarioViews";
+import { currency } from "@/lib/currency";
 
-const EMPTY_FILTERS = { q: "", exposure: "", owner: "", effect: "", level: "", levelMode: "eq", recs: "", cell: null };
+const EMPTY_FILTERS = { q: "", exposure: "", owner: "", effect: "", level: "", levelMode: "eq", recs: "", location: null, cell: null };
 
 function Stat({ label, value, sub, tone }) {
   return (
@@ -109,7 +112,9 @@ export function AssessmentWorkspace({ user, initialCompany, initialScenario = ""
     const q = filters.q.trim().toLowerCase();
     const rank = (k) => levels.get(k)?.rank ?? -1;
     const wanted = filters.level ? rank(filters.level) : null;
+    const wantedLocations = locationIdsFor(filters.location, data.structure);
     const list = data.scenarios.filter((s) => {
+      if (!matchesLocations(s.locations, wantedLocations, filters.location?.exclusively)) return false;
       if (q && ![s.description, s.causes, s.impact, s.refLabel].some((t) => t?.toLowerCase().includes(q))) return false;
       if (filters.exposure && s.exposure !== filters.exposure) return false;
       if (filters.owner && s.owner !== filters.owner) return false;
@@ -232,6 +237,11 @@ export function AssessmentWorkspace({ user, initialCompany, initialScenario = ""
         <option value="open">With open recommendations</option>
         <option value="done">All recommendations closed</option>
       </Select>
+      {data.structure.locations.length > 0 && (
+        <div className="sm:col-span-2 lg:col-span-2">
+          <LocationFilter value={filters.location} structure={data.structure} onChange={(location) => setFilter({ location })} />
+        </div>
+      )}
     </>
   );
 
@@ -275,9 +285,9 @@ export function AssessmentWorkspace({ user, initialCompany, initialScenario = ""
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Risk scenarios" value={stats.count} sub="Registered" />
-            <Stat label="Expected annual loss" value={formatCompact(stats.eal)} sub={`NOK ${formatMoney(stats.eal)} in total`} />
+            <Stat label="Expected annual loss" value={formatCompact(stats.eal)} sub={`${currency()} ${formatMoney(stats.eal)} in total`} />
             <Stat label="Above tolerance" value={stats.above} tone={stats.above ? "text-red-600" : "text-emerald-600"} sub="Need treatment" />
-            <Stat label="Open recommendations" value={stats.openRecs} sub={stats.openRecs ? `NOK ${formatCompact(stats.openNpv)} positive NPV` : "Nothing assigned"} />
+            <Stat label="Open recommendations" value={stats.openRecs} sub={stats.openRecs ? `${currency()} ${formatCompact(stats.openNpv)} positive NPV` : "Nothing assigned"} />
           </div>
 
           {/* Toolbar */}
@@ -375,6 +385,7 @@ export function AssessmentWorkspace({ user, initialCompany, initialScenario = ""
           initial={editing}
           strategy={strategy}
           people={people}
+          structure={data.structure}
           canEdit={data.canEdit}
           companyParam={superadmin && companyId ? `&company=${encodeURIComponent(companyId)}` : ""}
           onSave={onSave}

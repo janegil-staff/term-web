@@ -8,8 +8,10 @@ import { LevelChip, levelMap, textOn } from "@/components/strategy/shared";
 import { POTENTIAL_EFFECTS, RECOMMENDATION_STATUSES, RISK_TREATMENTS } from "@/lib/assessmentOptions";
 import { formatDate, formatMoney, formatYears } from "@/lib/format";
 import { evaluateRecommendation, evaluateScenario } from "@/lib/riskMath";
+import { LocationPicker } from "@/components/company/LocationPicker";
 import { Drawer, Labeled, LevelPanel, Metric, NumberInput, Section, Segmented, cx, textareaClass } from "./fields";
 import { RecommendationEditor, newRecommendation } from "./RecommendationEditor";
+import { currency } from "@/lib/currency";
 
 const STATUS_TONE = { assigned: "blue", waived: "slate", completed: "green" };
 const labelOf = (list, key) => list.find((x) => x.key === key)?.label ?? key;
@@ -20,6 +22,7 @@ export function newScenario(strategy, ownerId) {
     id: null,
     owner: ownerId ?? null,
     exposure: strategy.exposures[0]?.key ?? "",
+    locations: [],
     description: "",
     causes: "",
     currentControl: "",
@@ -45,6 +48,7 @@ function toPayload(s) {
   return {
     owner: s.owner,
     exposure: s.exposure,
+    locations: s.locations ?? [],
     description: s.description,
     causes: s.causes,
     currentControl: s.currentControl,
@@ -60,7 +64,7 @@ function toPayload(s) {
   };
 }
 
-export function ScenarioEditor({ initial, strategy, people, canEdit, companyParam = "", onSave, onDuplicate, onDelete, onClose }) {
+export function ScenarioEditor({ initial, strategy, people, structure, canEdit, companyParam = "", onSave, onDuplicate, onDelete, onClose }) {
   const [draft, setDraft] = useState(initial);
   const [recEditing, setRecEditing] = useState(null); // recommendation being edited
   const [saving, setSaving] = useState(false);
@@ -173,6 +177,12 @@ export function ScenarioEditor({ initial, strategy, people, canEdit, companyPara
             <Labeled label="Potential effect">
               <Segmented label="Potential effect" value={draft.potentialEffect} options={POTENTIAL_EFFECTS} onChange={(v) => set({ potentialEffect: v })} disabled={readOnly} />
             </Labeled>
+            {structure && (
+              <div className="sm:col-span-2">
+                <div className="mb-1 text-sm font-medium text-slate-700">Involved locations</div>
+                <LocationPicker value={draft.locations ?? []} structure={structure} onChange={(locations) => set({ locations })} disabled={readOnly} />
+              </div>
+            )}
           </fieldset>
         </Section>
 
@@ -203,10 +213,10 @@ export function ScenarioEditor({ initial, strategy, people, canEdit, companyPara
 
         <Section title="Current risk">
           <fieldset disabled={readOnly} className="grid gap-3 sm:grid-cols-2">
-            <Labeled label="Loss estimate (NOK)">
+            <Labeled label={`Loss estimate (${currency()})`}>
               <NumberInput value={draft.lossEstimate} onChange={(v) => set({ lossEstimate: v })} />
             </Labeled>
-            <Labeled label="Net income loss estimate (NOK)">
+            <Labeled label={`Net income loss estimate (${currency()})`}>
               <NumberInput value={draft.netIncomeLoss} onChange={(v) => set({ netIncomeLoss: v })} />
             </Labeled>
             <div className="grid grid-cols-[1fr_5.5rem] gap-3">
@@ -235,7 +245,7 @@ export function ScenarioEditor({ initial, strategy, people, canEdit, companyPara
               <Metric
                 big
                 tone="blue"
-                label="Expected annual loss (NOK)"
+                label={`Expected annual loss (${currency()})`}
                 value={formatMoney(results.expectedAnnualLoss)}
                 sub={prob ? `${prob.frequencyLabel}${Number(draft.multiplier) !== 1 ? ` × ${draft.multiplier}` : ""} · (loss + net income loss) × frequency` : ""}
               />

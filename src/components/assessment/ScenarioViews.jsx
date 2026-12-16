@@ -6,6 +6,7 @@ import { LevelChip, shortLabel, textOn } from "@/components/strategy/shared";
 import { RECOMMENDATION_STATUSES, RISK_TREATMENTS } from "@/lib/assessmentOptions";
 import { formatCompact, formatMoney, formatYears } from "@/lib/format";
 import { cx } from "./fields";
+import { currency } from "@/lib/currency";
 
 const STATUS_TONE = { assigned: "blue", waived: "slate", completed: "green" };
 const labelOf = (list, key) => list.find((x) => x.key === key)?.label ?? key;
@@ -54,7 +55,7 @@ export function ScenarioTable({ scenarios, levels, exposureName, personName, sho
               <th className="px-3 py-3 uppercase">Description</th>
               <th className="hidden px-3 py-3 uppercase lg:table-cell">Risk exposure</th>
               <th className="px-3 py-3 uppercase">Owner</th>
-              <SortHeader label="EAL (NOK/yr)" field="eal" sort={sort} onSort={onSort} className="text-right" />
+              <SortHeader label={`EAL (${currency()}/yr)`} field="eal" sort={sort} onSort={onSort} className="text-right" />
               <th className="px-3 py-3 uppercase">Recs</th>
               <SortHeader label="Level" field="level" sort={sort} onSort={onSort} className="w-36" />
             </tr>
@@ -112,7 +113,7 @@ export function ScenarioTable({ scenarios, levels, exposureName, personName, sho
                     <div className="mt-1 line-clamp-2 font-medium text-slate-900">{s.description || <span className="italic text-slate-400">No description</span>}</div>
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
                       {level && <LevelChip level={level} short />}
-                      <span className="font-semibold tabular-nums text-slate-900">{formatCompact(s.expectedAnnualLoss)} NOK/yr</span>
+                      <span className="font-semibold tabular-nums text-slate-900">{formatCompact(s.expectedAnnualLoss)} {currency()}/yr</span>
                       {personName(s.owner) && <span>{personName(s.owner)}</span>}
                       {s.recommendations.length > 0 && <span>{s.recommendations.length} rec.</span>}
                     </div>
@@ -177,7 +178,7 @@ export function ScenarioHeatmap({ scenarios, strategy, levels, selected, onSelec
                   {cell ? (
                     <>
                       <span className="text-lg font-bold leading-none sm:text-2xl">{cell.n}</span>
-                      <span className="mt-1 hidden text-[11px] font-medium opacity-80 sm:block">{formatCompact(cell.eal)} NOK</span>
+                      <span className="mt-1 hidden text-[11px] font-medium opacity-80 sm:block">{formatCompact(cell.eal)} {currency()}</span>
                     </>
                   ) : (
                     <span className="text-[10px] font-semibold sm:text-xs">{level ? shortLabel(level.label) : ""}</span>

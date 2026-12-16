@@ -8,6 +8,7 @@ import { CdfChart } from "@/components/charts/CdfChart";
 import { SERIES_COLORS } from "@/components/charts/LineChart";
 import { formatCompact, formatMoney } from "@/lib/format";
 import { cdfPoints, simulate } from "@/lib/simulation";
+import { currency } from "@/lib/currency";
 
 function Row({ label, hint, current, target }) {
   const saved = current - target;
@@ -132,7 +133,7 @@ export function SimulationPanel({ scenarios, correlations, probabilities }) {
                   { name: "Target earnings", color: SERIES_COLORS[2], points: cdfPoints(result.target) },
                 ]}
                 formatX={(v) => formatCompact(v)}
-                xLabel="Annual earnings from these risks (NOK)"
+                xLabel={`Annual earnings from these risks (${currency()})`}
               />
             </div>
 
@@ -140,7 +141,7 @@ export function SimulationPanel({ scenarios, correlations, probabilities }) {
               <table className="w-full min-w-[32rem] text-sm">
                 <thead className="bg-slate-50 text-xs font-semibold tracking-wide text-slate-600 uppercase">
                   <tr>
-                    <th className="px-3 py-2.5 text-left">Annual loss (NOK)</th>
+                    <th className="px-3 py-2.5 text-left">Annual loss ({currency()})</th>
                     <th className="px-3 py-2.5 text-right">Current</th>
                     <th className="px-3 py-2.5 text-right">Target</th>
                     <th className="px-3 py-2.5 text-right">Reduction</th>

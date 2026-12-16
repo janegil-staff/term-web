@@ -7,7 +7,7 @@ import { requireViewer } from "@/lib/viewer";
 export const metadata = { title: "Home" };
 
 const MODULES = [
-  ["Company", "Locations, organisation and business units"],
+  ["Company", "Currency, locations, business units, projects and insurers", "/company"],
   ["Strategy", "Risk appetite and strategic objectives", "/strategy"],
   ["Assessment & Treatment", "Risk scenarios, recommendations and treatment plans", "/assessment"],
   ["Incidents", "Register and follow up incidents", "/incidents"],
