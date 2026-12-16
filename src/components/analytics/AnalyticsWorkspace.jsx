@@ -164,7 +164,7 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="space-y-4">
         <div>
           <p className="text-sm font-medium text-brand-600">{companyName ?? " "}</p>
           <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">Analytics</h1>
@@ -172,9 +172,10 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
             What disruptions cost over time, how risks trigger each other, and how bad a year can get.
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-end">
+        {/* Filters: one row on tablet and up, stacked on phones */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           {superadmin && (
-            <label className="w-full sm:w-56">
+            <label className="min-w-0 sm:flex-1">
               <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Company</span>
               <Select value={companyId} onChange={(e) => setCompanyId(e.target.value)} disabled={!companies}>
                 {!companies && <option>Loading…</option>}
@@ -183,7 +184,7 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
             </label>
           )}
           {data && (
-            <label className="w-full sm:w-72">
+            <label className="min-w-0 sm:flex-1">
               <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Risk exposure</span>
               <Select value={exposure} onChange={(e) => setExposure(e.target.value)}>
                 <option value="">All exposures</option>
@@ -192,7 +193,7 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
             </label>
           )}
           {data?.structure.locations.length > 0 && (
-            <div className="w-full sm:w-80">
+            <div className="min-w-0 sm:flex-1">
               <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Location</span>
               <LocationFilter value={location} structure={data.structure} onChange={setLocation} />
             </div>
