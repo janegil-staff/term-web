@@ -15,7 +15,7 @@ const MODULES = [
   { label: "Strategy", href: "/strategy" },
   { label: "Assessment & Treatment", href: "/assessment" },
   { label: "Incidents", href: "/incidents" },
-  { label: "Financing", href: null },
+  { label: "Financing", href: "/financing" },
   { label: "Analytics", href: null },
   { label: "Reporting", href: null },
 ];
