@@ -17,7 +17,7 @@ const AXIS_MIN = 2;
 const AXIS_MAX = 10;
 const newKey = (prefix) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
-function AxisInput({ value, onChange, label, className }) {
+function AxisInput({ value, onChange, label, className, focus }) {
   return (
     <Input
       value={value}
@@ -25,7 +25,27 @@ function AxisInput({ value, onChange, label, className }) {
       aria-label={label}
       maxLength={60}
       className={className}
+      autoFocus={focus}
+      onFocus={focus ? (e) => e.target.select() : undefined}
     />
+  );
+}
+
+// In edit mode the axis names are buttons that open the rename dialog on that field
+function AxisLabel({ editing, onRename, className, children }) {
+  if (!editing) return <div className={className}>{children}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onRename}
+      title="Rename"
+      className={cx(
+        className,
+        "cursor-pointer rounded-md underline decoration-slate-300 decoration-dashed underline-offset-4 hover:bg-slate-50 hover:text-brand-700 hover:decoration-brand-500"
+      )}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -49,6 +69,7 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
   const [draft, setDraft] = useState(() => draftFrom(strategy));
   const [cell, setCell] = useState(null); // [row, col] being edited
   const [renaming, setRenaming] = useState(false);
+  const [focusField, setFocusField] = useState(null); // "probabilities-2", "severities-4" …
   const [focusAbove, setFocusAbove] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -89,6 +110,10 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
     const [r, c] = cell;
     setDraft((d) => ({ ...d, matrix: d.matrix.map((row, ri) => row.map((v, ci) => (ri === r && ci === c ? key : v))) }));
     setCell(null);
+  };
+  const openRename = (field = null) => {
+    setFocusField(field);
+    setRenaming(true);
   };
   const setAxis = (axis, i, label) => setAxisField(axis, i, { label });
   const setAxisField = (axis, i, patch) =>
@@ -156,10 +181,14 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
               >
                 {view.probabilities.map((p, r) => (
                   <div key={p.key} className="contents">
-                    <div className="flex flex-col justify-center pr-1 text-xs font-medium text-slate-600 sm:text-sm">
-                      {p.label}
+                    <AxisLabel
+                      editing={editing}
+                      onRename={() => openRename(`probabilities-${r}`)}
+                      className="flex flex-col justify-center pr-1 text-left text-xs font-medium text-slate-600 sm:text-sm"
+                    >
+                      <span>{p.label}</span>
                       {p.frequencyLabel && <span className="text-[10px] font-normal text-slate-400 sm:text-xs">{p.frequencyLabel}</span>}
-                    </div>
+                    </AxisLabel>
                     {view.matrix[r].map((key, c) => {
                       const level = levels.get(key);
                       const above = level && limit && level.rank > limit.rank;
@@ -195,9 +224,14 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
                 {/* Severity axis */}
                 <div />
                 {view.severities.map((s, c) => (
-                  <div key={s.key} className="pt-1 text-center text-xs font-medium text-slate-600 sm:text-sm">
+                  <AxisLabel
+                    key={s.key}
+                    editing={editing}
+                    onRename={() => openRename(`severities-${c}`)}
+                    className="pt-1 text-center text-xs font-medium text-slate-600 sm:text-sm"
+                  >
                     {s.label}
-                  </div>
+                  </AxisLabel>
                 ))}
               </div>
             </div>
@@ -220,7 +254,7 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
                   addLabel="Add a severity column on the right"
                   removeLabel={`Remove “${draft.severities.at(-1)?.label}”`}
                 />
-                <Button variant="secondary" size="sm" onClick={() => setRenaming(true)}>
+                <Button variant="secondary" size="sm" onClick={() => openRename()}>
                   <Pencil /> Edit rows &amp; columns
                 </Button>
               </div>
@@ -337,7 +371,9 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
             <legend className="mb-2 text-sm font-semibold text-slate-900">Probability (rows)</legend>
             {draft.probabilities.map((p, i) => (
               <div key={p.key} className="space-y-1.5 rounded-lg p-2 ring-1 ring-slate-200">
-                <AxisInput value={p.label} onChange={(v) => setAxis("probabilities", i, v)} label={`Probability ${i + 1} name`} />
+                <AxisInput value={p.label} onChange={(v) => setAxis("probabilities", i, v)} label={`Probability ${i + 1} name`}
+                  focus={focusField === `probabilities-${i}`}
+                />
                 <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-1.5">
                   <label className="block">
                     <span className="mb-0.5 block text-[11px] font-medium text-slate-500">Times per year</span>
@@ -366,7 +402,13 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm font-semibold text-slate-900">Severity (columns)</legend>
             {draft.severities.map((x, i) => (
-              <AxisInput key={x.key} value={x.label} onChange={(v) => setAxis("severities", i, v)} label={`Severity ${i + 1}`} />
+              <AxisInput
+                key={x.key}
+                value={x.label}
+                onChange={(v) => setAxis("severities", i, v)}
+                label={`Severity ${i + 1}`}
+                focus={focusField === `severities-${i}`}
+              />
             ))}
           </fieldset>
         </div>
