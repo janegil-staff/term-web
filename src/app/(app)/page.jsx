@@ -29,7 +29,7 @@ export default async function HomePage() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card title="Your account">
           <dl className="space-y-2 text-sm">
-            <div className="flex justify-between"><dt className="text-slate-500">Login name</dt><dd className="font-medium">{user.username}</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-500">Email</dt><dd className="min-w-0 truncate pl-3 font-medium">{user.email}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">Role</dt><dd><Badge tone="blue">{ROLE_LABELS[user.role]}</Badge></dd></div>
             <div className="flex justify-between">
               <dt className="text-slate-500">Two-factor</dt>

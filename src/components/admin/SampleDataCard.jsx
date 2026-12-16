@@ -185,7 +185,7 @@ export function SampleDataCard({ onChanged }) {
               <ul className="mt-1 flex flex-wrap gap-1.5">
                 {company.users.map((u) => (
                   <li key={u.id} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">
-                    {u.name} · <span className="font-mono">{u.username}</span> · {ROLE_NAMES[u.role] ?? u.role}
+                    {u.name} · <span className="font-mono">{u.email ?? u.username}</span> · {ROLE_NAMES[u.role] ?? u.role}
                   </li>
                 ))}
               </ul>

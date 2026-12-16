@@ -27,7 +27,6 @@ function UserForm({ viewer, user, companies, defaultCompanyId, onSaved, onClose 
   const assignable = ROLES.filter((r) => canManageRole(viewer.role, r));
   const [form, setForm] = useState({
     name: user?.name ?? "",
-    username: user?.username ?? "",
     email: user?.email ?? "",
     password: "",
     confirm: "",
@@ -49,7 +48,6 @@ function UserForm({ viewer, user, companies, defaultCompanyId, onSaved, onClose 
 
     const body = {
       name: form.name,
-      username: form.username,
       email: form.email,
       locationAccess: { all: form.allLocations, locations: user?.locationAccess?.locations ?? [] },
     };
@@ -87,9 +85,10 @@ function UserForm({ viewer, user, companies, defaultCompanyId, onSaved, onClose 
         <Alert>{error}</Alert>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name"><Input value={form.name} onChange={set("name")} required autoFocus /></Field>
-          <Field label="Login name"><Input value={form.username} onChange={set("username")} required autoComplete="off" /></Field>
+          <Field label="Email" hint="Used to sign in">
+            <Input type="email" value={form.email} onChange={set("email")} required autoComplete="off" autoCapitalize="none" spellCheck={false} />
+          </Field>
         </div>
-        <Field label="Email"><Input type="email" value={form.email} onChange={set("email")} required /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Password" hint={isNew ? "At least 10 characters" : "Leave blank to keep"}>
             <Input type="password" autoComplete="new-password" value={form.password} onChange={set("password")} />
@@ -234,7 +233,7 @@ export function UsersAdmin({ viewer }) {
       }
     >
       <div className="mb-4 flex flex-wrap gap-3">
-        <Input type="search" placeholder="Search name, login or email" value={q} onChange={(e) => setQ(e.target.value)} className="w-full sm:max-w-xs" />
+        <Input type="search" placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} className="w-full sm:max-w-xs" />
         {isSuper && (
           <Select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} className="w-full sm:max-w-xs">
             <option value="">All companies</option>
@@ -258,7 +257,7 @@ export function UsersAdmin({ viewer }) {
                   {u.name} {u.id === viewer.id && <span className="text-xs font-normal text-slate-400">(you)</span>}
                 </div>
                 <div className="truncate text-sm text-slate-500">
-                  <span className="font-mono text-xs">{u.username}</span> · {u.email}
+                  {u.email}
                 </div>
                 {isSuper && u.company?.name && <div className="text-xs text-slate-500">{u.company.name}</div>}
               </div>
@@ -281,8 +280,7 @@ export function UsersAdmin({ viewer }) {
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-5 py-2">Name</th>
-              <th className="px-3 py-2">Login name</th>
-              <th className="px-3 py-2">E-mail</th>
+              <th className="px-3 py-2">Email</th>
               <th className="px-3 py-2">Role</th>
               {isSuper && <th className="px-3 py-2">Company</th>}
               <th className="px-3 py-2">2FA</th>
@@ -298,7 +296,6 @@ export function UsersAdmin({ viewer }) {
                   <td className="px-5 py-2.5 font-medium text-slate-900">
                     {u.name} {self && <span className="text-xs font-normal text-slate-400">(you)</span>}
                   </td>
-                  <td className="px-3 py-2.5 font-mono text-xs">{u.username}</td>
                   <td className="px-3 py-2.5 text-slate-600">{u.email}</td>
                   <td className="px-3 py-2.5"><Badge tone={ROLE_TONES[u.role]}>{ROLE_LABELS[u.role]}</Badge></td>
                   {isSuper && <td className="px-3 py-2.5 text-slate-600">{u.company?.name ?? "—"}</td>}
@@ -311,7 +308,7 @@ export function UsersAdmin({ viewer }) {
               );
             })}
             {!loading && users.length === 0 && (
-              <tr><td colSpan={8} className="px-5 py-8 text-center text-slate-500">No users found.</td></tr>
+              <tr><td colSpan={isSuper ? 7 : 6} className="px-5 py-8 text-center text-slate-500">No users found.</td></tr>
             )}
           </tbody>
         </table>

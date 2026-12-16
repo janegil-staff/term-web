@@ -14,7 +14,7 @@ export default async function SecurityPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Account security</h1>
-        <p className="mt-1 text-sm text-slate-500">Signed in as {user.username}.</p>
+        <p className="mt-1 text-sm text-slate-500">Signed in as {user.email}.</p>
       </div>
 
       {setupRequired && (

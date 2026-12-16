@@ -7,7 +7,7 @@ export const metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   return (
-    <AuthCard title="Sign in" subtitle="Use your login name or email address.">
+    <AuthCard title="Sign in" subtitle="Use your email address.">
       <Suspense>
         <LoginForm />
       </Suspense>
