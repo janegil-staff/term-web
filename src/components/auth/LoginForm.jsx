@@ -1,6 +1,7 @@
 // src/components/auth/LoginForm.jsx
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api, safeNext } from "@/lib/api";
@@ -61,6 +62,14 @@ export function LoginForm() {
           autoFocus={Boolean(params.get("email"))}
         />
       </Field>
+      <div className="-mt-2 text-right">
+        <Link
+          href={email.trim() ? `/forgot-password?email=${encodeURIComponent(email.trim())}` : "/forgot-password"}
+          className="text-sm font-medium text-brand-600 hover:underline"
+        >
+          Forgot password?
+        </Link>
+      </div>
       <Button type="submit" className="w-full" loading={loading} disabled={!email.trim() || !password}>
         Sign in
       </Button>

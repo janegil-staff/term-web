@@ -9,7 +9,7 @@ import { NextResponse } from "next/server";
 import { hasRole, mfaSetupRequired } from "./lib/roles.js";
 
 const SESSION_COOKIE = "term_session";
-const PUBLIC_PAGES = new Set(["/login", "/login/verify", "/invite"]);
+const PUBLIC_PAGES = new Set(["/login", "/login/verify", "/invite", "/forgot-password", "/reset-password"]);
 const API_URL = (process.env.API_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
 function forwardToApi(req) {
