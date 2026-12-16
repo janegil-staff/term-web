@@ -10,6 +10,18 @@ export const metadata = { title: "Account security" };
 export default async function SecurityPage() {
   const { user, setupRequired } = await requireViewer();
 
+  if (user.guest) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <h1 className="text-2xl font-semibold text-slate-900">Account security</h1>
+        <Alert tone="info">
+          You&apos;re visiting as a guest, so there is no password or two-factor authentication to manage. Sign in with
+          your own account to change these.
+        </Alert>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>

@@ -23,25 +23,35 @@ export default async function HomePage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">{user.company?.name ?? "All companies"}</h1>
-        <p className="mt-1 text-sm text-slate-500">Welcome back, {user.name}.</p>
+        <p className="mt-1 text-sm text-slate-500">{user.guest ? "Welcome! You're visiting as a guest." : `Welcome back, ${user.name}.`}</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card title="Your account">
-          <dl className="space-y-2 text-sm">
-            <div className="flex justify-between"><dt className="text-slate-500">Email</dt><dd className="min-w-0 truncate pl-3 font-medium">{user.email}</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">Role</dt><dd><Badge tone="blue">{ROLE_LABELS[user.role]}</Badge></dd></div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">Two-factor</dt>
-              <dd>{user.twoFactorEnabled ? <Badge tone="green">Enabled</Badge> : <Badge tone="amber">Off</Badge>}</dd>
-            </div>
-          </dl>
-          {!user.twoFactorEnabled && (
-            <Link href="/account/security" className="mt-4 inline-block text-sm font-medium text-brand-600 hover:underline">
-              Turn on two-factor →
-            </Link>
-          )}
-        </Card>
+        {user.guest ? (
+          <Card title="Guest view">
+            <p className="text-sm text-slate-600">
+              You&apos;re looking around sample data for a made-up company. Open any module to see how TERM works — nothing can
+              be changed in guest view.
+            </p>
+            <p className="mt-3 text-sm text-slate-600">Want to use TERM for your own organisation? Contact Swissnor.</p>
+          </Card>
+        ) : (
+          <Card title="Your account">
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between"><dt className="text-slate-500">Email</dt><dd className="min-w-0 truncate pl-3 font-medium">{user.email}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">Role</dt><dd><Badge tone="blue">{ROLE_LABELS[user.role]}</Badge></dd></div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Two-factor</dt>
+                <dd>{user.twoFactorEnabled ? <Badge tone="green">Enabled</Badge> : <Badge tone="amber">Off</Badge>}</dd>
+              </div>
+            </dl>
+            {!user.twoFactorEnabled && (
+              <Link href="/account/security" className="mt-4 inline-block text-sm font-medium text-brand-600 hover:underline">
+                Turn on two-factor →
+              </Link>
+            )}
+          </Card>
+        )}
 
         {hasRole(user.role, "admin") && (
           <Card title="Administration" className="md:col-span-2">

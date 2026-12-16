@@ -46,7 +46,7 @@ export function TopBar({ user, setupMode = false }) {
     ...(hasRole(user.role, "admin") ? [{ label: "Admin", href: "/admin/users", match: "/admin" }] : []),
     { label: "Account", href: "/account/security", match: "/account" },
   ];
-  const who = `${ROLE_LABELS[user.role]}${user.company?.name ? ` · ${user.company.name}` : " · All companies"}`;
+  const who = `${user.guest ? "Guest (read only)" : ROLE_LABELS[user.role]}${user.company?.name ? ` · ${user.company.name}` : " · All companies"}`;
 
   // Close after navigating, on Escape, and when the screen grows past the breakpoint
   useEffect(() => setOpen(false), [pathname]);
