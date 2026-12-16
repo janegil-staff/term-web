@@ -8,7 +8,7 @@ export const metadata = { title: "Home" };
 
 const MODULES = [
   ["Company", "Locations, organisation and business units"],
-  ["Strategy", "Risk appetite and strategic objectives"],
+  ["Strategy", "Risk appetite and strategic objectives", "/strategy"],
   ["Assessment & Treatment", "Risk scenarios, recommendations and treatment plans"],
   ["Incidents", "Register and follow up incidents"],
   ["Financing", "Insurance and risk financing"],
@@ -56,17 +56,32 @@ export default async function HomePage() {
         )}
       </div>
 
-      <Card title="Modules" description="These are being moved over from the old TERM app.">
+      <Card title="Modules" description="Being moved over from the old TERM app, one module at a time.">
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {MODULES.map(([name, text]) => (
-            <li key={name} className="rounded-md border border-dashed border-slate-300 p-3">
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-slate-800">{name}</span>
-                <Badge>Coming soon</Badge>
-              </div>
-              <p className="mt-1 text-xs text-slate-500">{text}</p>
-            </li>
-          ))}
+          {MODULES.map(([name, text, href]) =>
+            href ? (
+              <li key={name}>
+                <Link
+                  href={href}
+                  className="block h-full rounded-md p-3 ring-1 ring-brand-200 transition hover:bg-brand-50 hover:ring-brand-500"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-slate-800">{name}</span>
+                    <Badge tone="blue">Open →</Badge>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">{text}</p>
+                </Link>
+              </li>
+            ) : (
+              <li key={name} className="rounded-md border border-dashed border-slate-300 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-slate-800">{name}</span>
+                  <Badge>Coming soon</Badge>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">{text}</p>
+              </li>
+            )
+          )}
         </ul>
       </Card>
     </div>

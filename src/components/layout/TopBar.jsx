@@ -12,7 +12,7 @@ import { LogoutButton } from "./LogoutButton";
 const MODULES = [
   { label: "Home", href: "/" },
   { label: "Company", href: null },
-  { label: "Strategy", href: null },
+  { label: "Strategy", href: "/strategy" },
   { label: "Assessment & Treatment", href: null },
   { label: "Incidents", href: null },
   { label: "Financing", href: null },
