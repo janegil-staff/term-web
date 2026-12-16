@@ -16,6 +16,13 @@ function formatDate(value) {
 
 function Status({ user }) {
   if (!user.active) return <Badge tone="red">Disabled</Badge>;
+  if (user.invitePending) {
+    return user.inviteExpired ? (
+      <Badge tone="red">Invite expired</Badge>
+    ) : (
+      <span title={`Invitation sent ${formatDate(user.inviteSentAt)}`}><Badge tone="amber">Invited</Badge></span>
+    );
+  }
   if (user.locked) return <Badge tone="amber">Locked</Badge>;
   if (user.lastSeenAt && Date.now() - new Date(user.lastSeenAt).getTime() < ONLINE_MS) return <Badge tone="green">Online</Badge>;
   return <span className="text-xs text-slate-500">Last login {formatDate(user.lastLoginAt)}</span>;
@@ -30,6 +37,7 @@ function UserForm({ viewer, user, companies, defaultCompanyId, onSaved, onClose 
     email: user?.email ?? "",
     password: "",
     confirm: "",
+    signIn: "invite", // new users: "invite" (they choose a password) or "password" (set it here)
     role: user?.role ?? "user",
     companyId: user?.company?.id ?? defaultCompanyId ?? companies[0]?.id ?? "",
     active: user?.active ?? true,
@@ -43,15 +51,16 @@ function UserForm({ viewer, user, companies, defaultCompanyId, onSaved, onClose 
   async function onSubmit(e) {
     e.preventDefault();
     setError("");
-    if (form.password !== form.confirm) return setError("The passwords don't match");
-    if (isNew && !form.password) return setError("Set a password for the new user");
+    const settingPassword = !isNew || form.signIn === "password";
+    if (settingPassword && form.password !== form.confirm) return setError("The passwords don't match");
+    if (isNew && form.signIn === "password" && !form.password) return setError("Set a password for the new user");
 
     const body = {
       name: form.name,
       email: form.email,
       locationAccess: { all: form.allLocations, locations: user?.locationAccess?.locations ?? [] },
     };
-    if (form.password) body.password = form.password;
+    if (settingPassword && form.password) body.password = form.password;
     if (!isSelf) {
       body.role = form.role;
       if (!isNew) body.active = form.active;
@@ -60,9 +69,8 @@ function UserForm({ viewer, user, companies, defaultCompanyId, onSaved, onClose 
 
     setLoading(true);
     try {
-      if (isNew) await api("/api/users", { method: "POST", body });
-      else await api(`/api/users/${user.id}`, { method: "PATCH", body });
-      onSaved();
+      if (isNew) onSaved(await api("/api/users", { method: "POST", body }));
+      else onSaved(await api(`/api/users/${user.id}`, { method: "PATCH", body }));
     } catch (err) {
       setError(err.message);
       setLoading(false);
@@ -89,14 +97,33 @@ function UserForm({ viewer, user, companies, defaultCompanyId, onSaved, onClose 
             <Input type="email" value={form.email} onChange={set("email")} required autoComplete="off" autoCapitalize="none" spellCheck={false} />
           </Field>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Password" hint={isNew ? "At least 10 characters" : "Leave blank to keep"}>
-            <Input type="password" autoComplete="new-password" value={form.password} onChange={set("password")} />
-          </Field>
-          <Field label="Confirm password">
-            <Input type="password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} />
-          </Field>
-        </div>
+        {isNew && (
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-sm font-medium text-slate-700">Password</legend>
+            {[
+              ["invite", "Email an invitation", "They get a link to choose their own password. The link works for 7 days."],
+              ["password", "Set a password now", "They get an email that their account is ready. You give them the password yourself."],
+            ].map(([value, label, hint]) => (
+              <label key={value} className={`flex cursor-pointer gap-3 rounded-md p-3 ring-1 ${form.signIn === value ? "bg-brand-50 ring-brand-500" : "ring-slate-200 hover:bg-slate-50"}`}>
+                <input type="radio" name="signIn" value={value} checked={form.signIn === value} onChange={set("signIn")} className="mt-0.5 size-4 accent-brand-600" />
+                <span>
+                  <span className="block text-sm font-medium text-slate-900">{label}</span>
+                  <span className="block text-xs text-slate-500">{hint}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {(!isNew || form.signIn === "password") && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={isNew ? "Password" : "New password"} hint={isNew ? "At least 10 characters" : "Leave blank to keep"}>
+              <Input type="password" autoComplete="new-password" value={form.password} onChange={set("password")} />
+            </Field>
+            <Field label="Confirm password">
+              <Input type="password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} />
+            </Field>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Role" hint={isSelf ? "You can't change your own role" : undefined}>
             <Select value={form.role} onChange={set("role")} disabled={isSelf}>
@@ -140,6 +167,15 @@ function RowActions({ user: u, viewer, onAction, onEdit }) {
   return (
     <div className="flex flex-wrap justify-end gap-1.5">
       <Button size="sm" variant="secondary" onClick={() => onEdit(u)}>Edit</Button>
+      {!self && u.invitePending && u.active && (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => onAction(() => api(`/api/users/${u.id}/invite`, { method: "POST" }), null)}
+        >
+          Resend invite
+        </Button>
+      )}
       {!self && u.twoFactorEnabled && (
         <ConfirmButton
           size="sm"
@@ -172,6 +208,7 @@ export function UsersAdmin({ viewer }) {
   const [editing, setEditing] = useState(null); // null | "new" | user
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [warning, setWarning] = useState("");
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -200,12 +237,31 @@ export function UsersAdmin({ viewer }) {
     if (isSuper) api("/api/companies").then((d) => setCompanies(d.companies)).catch(() => {});
   }, [isSuper]);
 
+  /** Tells the admin whether the account email went out. */
+  function reportEmail(email, prefix) {
+    const say = (...parts) => parts.filter(Boolean).join(" ");
+    if (!email) return setNotice(prefix);
+    if (email.sent) {
+      setNotice(
+        email.kind === "invite"
+          ? say(prefix, `An invitation was emailed to ${email.to}.`)
+          : say(prefix, `${email.to} was emailed that the account is ready. Give them the password yourself.`)
+      );
+    } else {
+      setWarning(
+        say(prefix, `The email to ${email.to} couldn't be sent: ${email.error}.`, email.kind === "invite" && "Use Resend invite once that's fixed.")
+      );
+    }
+  }
+
   async function action(fn, message) {
     setError("");
     setNotice("");
+    setWarning("");
     try {
-      await fn();
-      setNotice(message);
+      const result = await fn();
+      if (result?.email) reportEmail(result.email, message ?? "");
+      else setNotice(message);
       await load();
     } catch (err) {
       setError(err.message);
@@ -245,6 +301,7 @@ export function UsersAdmin({ viewer }) {
       <div className="space-y-3">
         <Alert>{error}</Alert>
         <Alert tone="success">{notice}</Alert>
+        <Alert tone="warning">{warning}</Alert>
         {noLicenses && <Alert tone="info">All licenses are in use. Disable a user, or ask Swissnor for more licenses.</Alert>}
       </div>
 
@@ -321,8 +378,11 @@ export function UsersAdmin({ viewer }) {
           companies={companies}
           defaultCompanyId={companyFilter || undefined}
           onClose={() => setEditing(null)}
-          onSaved={() => {
-            setNotice(editing === "new" ? "User added." : "User saved.");
+          onSaved={(result) => {
+            setNotice("");
+            setWarning("");
+            if (editing === "new") reportEmail(result?.email, `${result?.user?.name ?? "User"} was added.`);
+            else setNotice("User saved.");
             setEditing(null);
             load();
           }}

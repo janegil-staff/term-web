@@ -9,7 +9,7 @@ import { Alert, Button, Field, Input } from "../ui";
 export function LoginForm() {
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(params.get("email") ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(params.get("expired") ? "Your sign-in expired. Please sign in again." : "");
   const [loading, setLoading] = useState(false);
@@ -44,7 +44,7 @@ export function LoginForm() {
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          autoFocus
+          autoFocus={!params.get("email")}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -58,6 +58,7 @@ export function LoginForm() {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          autoFocus={Boolean(params.get("email"))}
         />
       </Field>
       <Button type="submit" className="w-full" loading={loading} disabled={!email.trim() || !password}>
