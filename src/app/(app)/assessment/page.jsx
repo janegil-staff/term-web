@@ -7,6 +7,6 @@ export const metadata = { title: "Assessment & Treatment" };
 export default async function AssessmentPage({ searchParams }) {
   const { user } = await requireViewer();
   const params = await searchParams;
-  const company = typeof params.company === "string" ? params.company : "";
-  return <AssessmentWorkspace user={user} initialCompany={company} />;
+  const text = (v) => (typeof v === "string" ? v : "");
+  return <AssessmentWorkspace user={user} initialCompany={text(params.company)} initialScenario={text(params.scenario)} />;
 }

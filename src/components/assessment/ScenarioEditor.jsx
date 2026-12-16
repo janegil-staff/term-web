@@ -1,6 +1,7 @@
 // src/components/assessment/ScenarioEditor.jsx
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Alert, Badge, Button, ConfirmButton, Select } from "@/components/ui";
 import { LevelChip, levelMap, textOn } from "@/components/strategy/shared";
@@ -59,7 +60,7 @@ function toPayload(s) {
   };
 }
 
-export function ScenarioEditor({ initial, strategy, people, canEdit, onSave, onDuplicate, onDelete, onClose }) {
+export function ScenarioEditor({ initial, strategy, people, canEdit, companyParam = "", onSave, onDuplicate, onDelete, onClose }) {
   const [draft, setDraft] = useState(initial);
   const [recEditing, setRecEditing] = useState(null); // recommendation being edited
   const [saving, setSaving] = useState(false);
@@ -250,6 +251,37 @@ export function ScenarioEditor({ initial, strategy, people, canEdit, onSave, onD
             <LevelPanel level={level} title="Current risk level" />
           </div>
         </Section>
+
+        {!isNew && (
+          <Section
+            title={`Incidents (${initial.incidents?.count ?? 0})`}
+            description="Real incidents linked to this scenario."
+            actions={
+              <Link href={`/incidents?scenario=${initial.id}${companyParam}`} className="text-sm font-medium text-brand-600 hover:underline">
+                {initial.incidents?.count ? "View incidents →" : "Register incident →"}
+              </Link>
+            }
+          >
+            {initial.incidents?.count ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <Metric label="Incurred loss, all time" value={formatMoney(initial.incidents.incurredLoss)} tone="red" />
+                <Metric
+                  label="Annual incident loss"
+                  value={formatMoney(initial.incidents.annualIncidentLoss)}
+                  sub={`Average since ${initial.incidents.firstYear}`}
+                />
+                <Metric
+                  label="Compared with estimate"
+                  value={results.expectedAnnualLoss ? `${Math.round((initial.incidents.annualIncidentLoss / results.expectedAnnualLoss) * 100)}%` : "—"}
+                  sub="of expected annual loss"
+                  tone={initial.incidents.annualIncidentLoss > results.expectedAnnualLoss ? "red" : "slate"}
+                />
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">No incidents are linked yet.</p>
+            )}
+          </Section>
+        )}
 
         <Section
           title={`Recommendations (${recs.length})`}

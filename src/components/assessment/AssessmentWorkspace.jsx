@@ -35,7 +35,7 @@ function Skeleton() {
   );
 }
 
-export function AssessmentWorkspace({ user, initialCompany }) {
+export function AssessmentWorkspace({ user, initialCompany, initialScenario = "" }) {
   const superadmin = user.role === "superadmin";
   const [companies, setCompanies] = useState(null);
   const [companyId, setCompanyId] = useState(superadmin ? initialCompany : user.company?.id ?? "");
@@ -82,6 +82,15 @@ export function AssessmentWorkspace({ user, initialCompany }) {
     setData(null);
     load();
   }, [load]);
+
+  // Opened from an incident: show that scenario straight away
+  const [openedInitial, setOpenedInitial] = useState(false);
+  useEffect(() => {
+    if (!data || openedInitial || !initialScenario) return;
+    setOpenedInitial(true);
+    const found = data.scenarios.find((s) => s.id === initialScenario);
+    if (found) setEditing(found);
+  }, [data, openedInitial, initialScenario]);
 
   useEffect(() => {
     if (!notice) return;
@@ -367,6 +376,7 @@ export function AssessmentWorkspace({ user, initialCompany }) {
           strategy={strategy}
           people={people}
           canEdit={data.canEdit}
+          companyParam={superadmin && companyId ? `&company=${encodeURIComponent(companyId)}` : ""}
           onSave={onSave}
           onDuplicate={onDuplicate}
           onDelete={onDelete}

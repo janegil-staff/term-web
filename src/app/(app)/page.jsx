@@ -10,7 +10,7 @@ const MODULES = [
   ["Company", "Locations, organisation and business units"],
   ["Strategy", "Risk appetite and strategic objectives", "/strategy"],
   ["Assessment & Treatment", "Risk scenarios, recommendations and treatment plans", "/assessment"],
-  ["Incidents", "Register and follow up incidents"],
+  ["Incidents", "Register and follow up incidents", "/incidents"],
   ["Financing", "Insurance and risk financing"],
   ["Analytics", "Earnings variability by risk exposure"],
   ["Reporting", "Reports and exports"],
