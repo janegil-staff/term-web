@@ -12,6 +12,11 @@ const draftFrom = (s) => ({
   severities: s.severities.map((p) => ({ ...p })),
 });
 
+// Same limits as the API
+const AXIS_MIN = 2;
+const AXIS_MAX = 10;
+const newKey = (prefix) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
 function AxisInput({ value, onChange, label, className }) {
   return (
     <Input
@@ -21,6 +26,21 @@ function AxisInput({ value, onChange, label, className }) {
       maxLength={60}
       className={className}
     />
+  );
+}
+
+function AxisStepper({ label, count, onAdd, onRemove, addLabel, removeLabel }) {
+  return (
+    <div className="flex items-center gap-1.5 text-sm text-slate-600">
+      <span className="font-medium">{label}</span>
+      <Button variant="secondary" size="sm" onClick={onRemove} disabled={count <= AXIS_MIN} aria-label={removeLabel} title={removeLabel}>
+        −
+      </Button>
+      <span className="w-5 text-center tabular-nums">{count}</span>
+      <Button variant="secondary" size="sm" onClick={onAdd} disabled={count >= AXIS_MAX} aria-label={addLabel} title={addLabel}>
+        +
+      </Button>
+    </div>
   );
 }
 
@@ -70,8 +90,31 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
     setDraft((d) => ({ ...d, matrix: d.matrix.map((row, ri) => row.map((v, ci) => (ri === r && ci === c ? key : v))) }));
     setCell(null);
   };
-  const setAxis = (axis, i, label) =>
-    setDraft((d) => ({ ...d, [axis]: d[axis].map((x, xi) => (xi === i ? { ...x, label } : x)) }));
+  const setAxis = (axis, i, label) => setAxisField(axis, i, { label });
+  const setAxisField = (axis, i, patch) =>
+    setDraft((d) => ({ ...d, [axis]: d[axis].map((x, xi) => (xi === i ? { ...x, ...patch } : x)) }));
+
+  // Rows are added below the rarest probability and columns right of the worst severity,
+  // copying the neighbouring row/column's risk levels. Removing takes the last one.
+  const addRow = () =>
+    setDraft((d) => {
+      const last = d.probabilities.at(-1);
+      const perYear = Number(((last?.perYear ?? 1) / 10).toPrecision(3));
+      return {
+        ...d,
+        probabilities: [...d.probabilities, { key: newKey("p"), label: "New probability", description: "", perYear, frequencyLabel: "" }],
+        matrix: [...d.matrix, [...d.matrix.at(-1)]],
+      };
+    });
+  const removeRow = () => setDraft((d) => ({ ...d, probabilities: d.probabilities.slice(0, -1), matrix: d.matrix.slice(0, -1) }));
+  const addColumn = () =>
+    setDraft((d) => ({
+      ...d,
+      severities: [...d.severities, { key: newKey("s"), label: "New severity", description: "" }],
+      matrix: d.matrix.map((row) => [...row, row.at(-1)]),
+    }));
+  const removeColumn = () =>
+    setDraft((d) => ({ ...d, severities: d.severities.slice(0, -1), matrix: d.matrix.map((row) => row.slice(0, -1)) }));
 
   const cols = view.severities.length;
 
@@ -160,9 +203,25 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
             </div>
             <div className="mt-2 text-center text-xs font-semibold uppercase tracking-widest text-slate-400">Severity →</div>
             {editing && (
-              <div className="mt-3 text-center">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                <AxisStepper
+                  label="Rows"
+                  count={draft.probabilities.length}
+                  onAdd={addRow}
+                  onRemove={removeRow}
+                  addLabel="Add a probability row at the bottom"
+                  removeLabel={`Remove “${draft.probabilities.at(-1)?.label}”`}
+                />
+                <AxisStepper
+                  label="Columns"
+                  count={draft.severities.length}
+                  onAdd={addColumn}
+                  onRemove={removeColumn}
+                  addLabel="Add a severity column on the right"
+                  removeLabel={`Remove “${draft.severities.at(-1)?.label}”`}
+                />
                 <Button variant="secondary" size="sm" onClick={() => setRenaming(true)}>
-                  <Pencil /> Rename rows &amp; columns
+                  <Pencil /> Edit rows &amp; columns
                 </Button>
               </div>
             )}
@@ -270,22 +329,51 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
       <Modal
         open={renaming}
         onClose={() => setRenaming(false)}
-        title="Rename rows & columns"
+        title="Rows & columns"
         footer={<Button onClick={() => setRenaming(false)}>Done</Button>}
       >
-        <div className="grid gap-5 sm:grid-cols-2">
-          {[
-            ["probabilities", "Probability (rows)"],
-            ["severities", "Severity (columns)"],
-          ].map(([axis, title]) => (
-            <fieldset key={axis} className="space-y-2">
-              <legend className="mb-2 text-sm font-semibold text-slate-900">{title}</legend>
-              {draft[axis].map((x, i) => (
-                <AxisInput key={x.key} value={x.label} onChange={(v) => setAxis(axis, i, v)} label={`${title} ${i + 1}`} />
-              ))}
-            </fieldset>
-          ))}
+        <div className="grid gap-6 sm:grid-cols-[3fr_2fr]">
+          <fieldset className="space-y-3">
+            <legend className="mb-2 text-sm font-semibold text-slate-900">Probability (rows)</legend>
+            {draft.probabilities.map((p, i) => (
+              <div key={p.key} className="space-y-1.5 rounded-lg p-2 ring-1 ring-slate-200">
+                <AxisInput value={p.label} onChange={(v) => setAxis("probabilities", i, v)} label={`Probability ${i + 1} name`} />
+                <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-1.5">
+                  <label className="block">
+                    <span className="mb-0.5 block text-[11px] font-medium text-slate-500">Times per year</span>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputMode="decimal"
+                      value={p.perYear ?? ""}
+                      onChange={(e) => setAxisField("probabilities", i, { perYear: e.target.value === "" ? undefined : Number(e.target.value) })}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-0.5 block text-[11px] font-medium text-slate-500">Shown as</span>
+                    <Input
+                      value={p.frequencyLabel ?? ""}
+                      maxLength={60}
+                      placeholder="e.g. Every 1000 years"
+                      onChange={(e) => setAxisField("probabilities", i, { frequencyLabel: e.target.value })}
+                    />
+                  </label>
+                </div>
+              </div>
+            ))}
+          </fieldset>
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm font-semibold text-slate-900">Severity (columns)</legend>
+            {draft.severities.map((x, i) => (
+              <AxisInput key={x.key} value={x.label} onChange={(v) => setAxis("severities", i, v)} label={`Severity ${i + 1}`} />
+            ))}
+          </fieldset>
         </div>
+        <p className="mt-4 text-xs text-slate-500">
+          Removing a severity column also removes that column&apos;s definition for every risk exposure. Rows and columns used by a
+          risk scenario can&apos;t be removed.
+        </p>
       </Modal>
 
       {editing && dirty && (
