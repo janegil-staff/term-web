@@ -164,41 +164,43 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
 
   return (
     <div className="space-y-6">
+      {/* Title left, compact filters on the same line to the right (desktop); filters wrap below on smaller screens */}
       <div className="space-y-4">
-        <div>
-          <p className="text-sm font-medium text-brand-600">{companyName ?? " "}</p>
-          <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">Analytics</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            What disruptions cost over time, how risks trigger each other, and how bad a year can get.
-          </p>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-brand-600">{companyName ?? " "}</p>
+            <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">Analytics</h1>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end lg:shrink-0">
+            {superadmin && (
+              <label className="min-w-0 sm:flex-1 lg:w-44 lg:flex-none">
+                <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Company</span>
+                <Select value={companyId} onChange={(e) => setCompanyId(e.target.value)} disabled={!companies}>
+                  {!companies && <option>Loading…</option>}
+                  {companies?.map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? "" : " (disabled)"}</option>)}
+                </Select>
+              </label>
+            )}
+            {data && (
+              <label className="min-w-0 sm:flex-1 lg:w-44 lg:flex-none">
+                <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Risk exposure</span>
+                <Select value={exposure} onChange={(e) => setExposure(e.target.value)}>
+                  <option value="">All exposures</option>
+                  {data.strategy.exposures.map((e) => <option key={e.key} value={e.key}>{e.name}</option>)}
+                </Select>
+              </label>
+            )}
+            {data?.structure.locations.length > 0 && (
+              <div className="min-w-0 sm:flex-1 lg:w-60 lg:flex-none">
+                <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Location</span>
+                <LocationFilter value={location} structure={data.structure} onChange={setLocation} />
+              </div>
+            )}
+          </div>
         </div>
-        {/* Filters: one row on tablet and up, stacked on phones */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          {superadmin && (
-            <label className="min-w-0 sm:flex-1">
-              <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Company</span>
-              <Select value={companyId} onChange={(e) => setCompanyId(e.target.value)} disabled={!companies}>
-                {!companies && <option>Loading…</option>}
-                {companies?.map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? "" : " (disabled)"}</option>)}
-              </Select>
-            </label>
-          )}
-          {data && (
-            <label className="min-w-0 sm:flex-1">
-              <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Risk exposure</span>
-              <Select value={exposure} onChange={(e) => setExposure(e.target.value)}>
-                <option value="">All exposures</option>
-                {data.strategy.exposures.map((e) => <option key={e.key} value={e.key}>{e.name}</option>)}
-              </Select>
-            </label>
-          )}
-          {data?.structure.locations.length > 0 && (
-            <div className="min-w-0 sm:flex-1">
-              <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Location</span>
-              <LocationFilter value={location} structure={data.structure} onChange={setLocation} />
-            </div>
-          )}
-        </div>
+        <p className="max-w-2xl text-sm text-slate-500">
+          What disruptions cost over time, how risks trigger each other, and how bad a year can get.
+        </p>
       </div>
 
       {error && (
