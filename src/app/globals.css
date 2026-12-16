@@ -29,3 +29,16 @@ body {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
 }
+
+/* Printed reports */
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+@media print {
+  body {
+    background: white;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

@@ -17,7 +17,7 @@ const MODULES = [
   { label: "Incidents", href: "/incidents" },
   { label: "Financing", href: "/financing" },
   { label: "Analytics", href: "/analytics" },
-  { label: "Reporting", href: null },
+  { label: "Reporting", href: "/reporting" },
 ];
 
 function isActive(item, pathname) {

@@ -13,7 +13,7 @@ const MODULES = [
   ["Incidents", "Register and follow up incidents", "/incidents"],
   ["Financing", "Insurance and risk financing", "/financing"],
   ["Analytics", "Business impact, correlations and Monte Carlo simulation", "/analytics"],
-  ["Reporting", "Reports and exports"],
+  ["Reporting", "Reports from templates, printable as PDF", "/reporting"],
 ];
 
 export default async function HomePage() {
