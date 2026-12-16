@@ -56,7 +56,10 @@ export default async function HomePage() {
         )}
       </div>
 
-      <Card title="Modules" description="Being moved over from the old TERM app, one module at a time.">
+      <Card
+        title="Modules"
+        description="In the order you usually work: set up the company and your risk appetite, assess and treat risks, learn from incidents, plan financing and analyse what could happen, then report."
+      >
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {MODULES.map(([name, text, href]) =>
             href ? (
