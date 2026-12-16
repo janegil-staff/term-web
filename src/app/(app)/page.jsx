@@ -12,7 +12,7 @@ const MODULES = [
   ["Assessment & Treatment", "Risk scenarios, recommendations and treatment plans", "/assessment"],
   ["Incidents", "Register and follow up incidents", "/incidents"],
   ["Financing", "Insurance and risk financing", "/financing"],
-  ["Analytics", "Earnings variability by risk exposure"],
+  ["Analytics", "Business impact, correlations and Monte Carlo simulation", "/analytics"],
   ["Reporting", "Reports and exports"],
 ];
 
