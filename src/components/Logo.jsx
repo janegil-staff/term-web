@@ -1,13 +1,19 @@
 // src/components/Logo.jsx
+import Image from "next/image";
+
+// SWISSNOR · Total Enterprise Risk Manager.
+// The logo has navy and dark text, so on dark backgrounds (inverted) it sits on a white plate.
 export function Logo({ inverted = false }) {
   return (
-    <span className="inline-flex items-center gap-2">
-      <svg viewBox="0 0 32 32" className="size-8" aria-hidden="true">
-        <rect width="32" height="32" rx="7" fill={inverted ? "#ffffff" : "#1d477b"} />
-        <path d="M7 22 L13 15 L18 19 L25 9" fill="none" stroke={inverted ? "#1d477b" : "#ffffff"} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="25" cy="9" r="2.2" fill="#e0332f" />
-      </svg>
-      <span className={`text-lg font-bold tracking-tight ${inverted ? "text-white" : "text-brand-900"}`}>TERM</span>
+    <span className={`inline-flex items-center ${inverted ? "rounded-lg bg-white px-2.5 py-1.5 shadow-sm" : ""}`}>
+      <Image
+        src="/swissnor-logo.png"
+        alt="SWISSNOR – Total Enterprise Risk Manager"
+        width={540}
+        height={131}
+        priority
+        className="h-8 w-auto sm:h-9"
+      />
     </span>
   );
 }
