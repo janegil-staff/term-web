@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Button, Card, Input, Modal } from "@/components/ui";
 import { EditActions, LevelChip, Pencil, cx, shortLabel, textOn } from "./shared";
-import { isDiagonal, makeDiagonal, setCellDiagonal } from "@/lib/riskMatrix";
+import { addColumnRight, addRowBelow, isDiagonal, makeDiagonal, setCellDiagonal } from "@/lib/riskMatrix";
 
 const draftFrom = (s) => ({
   matrix: s.matrix.map((r) => [...r]),
@@ -144,7 +144,7 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
     setDraft((d) => ({ ...d, [axis]: d[axis].map((x, xi) => (xi === i ? { ...x, ...patch } : x)) }));
 
   // Rows are added below the rarest probability and columns right of the worst severity,
-  // copying the neighbouring row/column's risk levels. Removing takes the last one.
+  // shifting the diagonal risk bands so they stay intact. Removing takes the last one.
   const addRow = () =>
     setDraft((d) => {
       const last = d.probabilities.at(-1);
@@ -152,7 +152,7 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
       return {
         ...d,
         probabilities: [...d.probabilities, { key: newKey("p"), label: "New probability", description: "", perYear, frequencyLabel: "" }],
-        matrix: [...d.matrix, [...d.matrix.at(-1)]],
+        matrix: addRowBelow(d.matrix),
       };
     });
   const removeRow = () => setDraft((d) => ({ ...d, probabilities: d.probabilities.slice(0, -1), matrix: d.matrix.slice(0, -1) }));
@@ -160,7 +160,7 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
     setDraft((d) => ({
       ...d,
       severities: [...d.severities, { key: newKey("s"), label: "New severity", description: "" }],
-      matrix: d.matrix.map((row) => [...row, row.at(-1)]),
+      matrix: addColumnRight(d.matrix),
     }));
   const removeColumn = () =>
     setDraft((d) => ({ ...d, severities: d.severities.slice(0, -1), matrix: d.matrix.map((row) => row.slice(0, -1)) }));
@@ -190,13 +190,13 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
 
         {editing && moved.length > 0 && (
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 ring-1 ring-slate-200">
-            {moved.length === 1 ? "1 other cell was" : `${moved.length} other cells were`} adjusted so risk never drops when
-            probability or severity goes up.
+            {moved.length === 1 ? "1 other cell was" : `${moved.length} other cells were`} adjusted to keep the diagonal risk
+            bands.
           </p>
         )}
         {editing && !diagonal && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-amber-200">
-            <span>Some cells have a lower risk than a less likely or less severe cell.</span>
+            <span>This matrix isn&apos;t in clean diagonal bands. Fix it to use the highest level on each diagonal.</span>
             <Button variant="secondary" size="sm" onClick={fixDiagonal}>
               Fix diagonal
             </Button>
@@ -379,8 +379,8 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
         {cell && (
           <div className="space-y-2">
             <p className="text-sm text-slate-500">
-              Choose the risk level for this combination. Cells that are more likely and more severe are raised to match, and cells
-              that are less likely and less severe are lowered to match.
+              Choose the risk level for this combination. The whole diagonal gets this level, and the diagonals above and below
+              adjust so risk keeps rising towards the top-right.
             </p>
             {ordered.map((l) => {
               const selected = draft.matrix[cell[0]][cell[1]] === l.key;
