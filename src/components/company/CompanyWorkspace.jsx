@@ -2,14 +2,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Card, ConfirmButton, Input, Modal, Select } from "@/components/ui";
 import { Labeled, NumberInput, cx, textareaClass } from "@/components/assessment/fields";
 import { Pencil } from "@/components/strategy/shared";
 import { api } from "@/lib/api";
 import { COUNTRIES, countryName } from "@/lib/countries";
+import { groupCurrencies, intlCurrencies } from "@/lib/currencies";
 import { setCurrency } from "@/lib/currency";
-import { formatDate, formatMoney, formatNumber } from "@/lib/format";
+import { formatDate, formatMoney, formatRate } from "@/lib/format";
 import { LocationPicker } from "./LocationPicker";
 
 const KINDS = [
@@ -33,8 +34,56 @@ const BLANK = {
 function CurrencyCard({ company, canEdit, onChange }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ currency: "", rate: 1 });
+  const [rateText, setRateText] = useState("1");
+  const [rateInfo, setRateInfo] = useState(null); // { loading } | { rate, date, source } | { error }
+  const [currencies, setCurrencies] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const latest = useRef("");
+
+  // Load the currency list the first time the dialog opens; fall back to the browser's list.
+  useEffect(() => {
+    if (!open || currencies) return;
+    let cancelled = false;
+    api("/api/company/currencies")
+      .then((r) => !cancelled && setCurrencies(r.currencies?.length ? r.currencies : intlCurrencies()))
+      .catch(() => !cancelled && setCurrencies(intlCurrencies()));
+    return () => {
+      cancelled = true;
+    };
+  }, [open, currencies]);
+
+  const groups = useMemo(() => groupCurrencies(currencies ?? [], company.currency), [currencies, company.currency]);
+
+  const setRate = (n) => {
+    setForm((f) => ({ ...f, rate: n }));
+    setRateText(String(n));
+  };
+
+  const openDialog = () => {
+    latest.current = "";
+    setForm({ currency: "", rate: 1 });
+    setRateText("1");
+    setRateInfo(null);
+    setError("");
+    setOpen(true);
+  };
+
+  const pick = async (code) => {
+    latest.current = code;
+    setForm((f) => ({ ...f, currency: code }));
+    if (!code) return setRateInfo(null);
+    setRateInfo({ loading: true });
+    try {
+      const r = await api(`/api/company/exchange-rate?from=${encodeURIComponent(company.currency)}&to=${encodeURIComponent(code)}`);
+      if (latest.current !== code) return; // the user picked another currency meanwhile
+      setRate(r.rate);
+      setRateInfo({ rate: r.rate, date: r.date, source: r.source });
+    } catch (e) {
+      if (latest.current !== code) return;
+      setRateInfo({ error: e.message });
+    }
+  };
 
   const submit = async () => {
     setSaving(true);
@@ -49,11 +98,17 @@ function CurrencyCard({ company, canEdit, onChange }) {
     }
   };
 
+  const option = (c) => (
+    <option key={c.code} value={c.code}>
+      {c.code} — {c.name}
+    </option>
+  );
+
   return (
     <Card
       title="Currency"
       description="All amounts in TERM are in this currency."
-      actions={canEdit && <Button size="sm" variant="secondary" onClick={() => { setForm({ currency: "", rate: 1 }); setError(""); setOpen(true); }}>Change currency</Button>}
+      actions={canEdit && <Button size="sm" variant="secondary" onClick={openDialog}>Change currency</Button>}
     >
       <div className="flex flex-wrap items-end gap-6">
         <div className="text-3xl font-semibold tracking-wide text-slate-900">{company.currency}</div>
@@ -62,7 +117,7 @@ function CurrencyCard({ company, canEdit, onChange }) {
             <summary className="cursor-pointer text-brand-600 hover:underline">History ({company.currencyHistory.length})</summary>
             <ul className="mt-2 space-y-1">
               {company.currencyHistory.map((h, i) => (
-                <li key={i}>{formatDate(h.changedAt)}: {h.from} → {h.to} at 1 {h.from} = {formatNumber(h.rate)} {h.to}</li>
+                <li key={i}>{formatDate(h.changedAt)}: {h.from} → {h.to} at 1 {h.from} = {formatRate(h.rate)} {h.to}</li>
               ))}
             </ul>
           </details>
@@ -76,21 +131,55 @@ function CurrencyCard({ company, canEdit, onChange }) {
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-            <Button onClick={submit} loading={saving} disabled={!form.currency.trim() || !(form.rate > 0)}>Convert to {form.currency.toUpperCase() || "…"}</Button>
+            <Button onClick={submit} loading={saving} disabled={!form.currency || !(form.rate > 0) || rateInfo?.loading}>
+              Convert to {form.currency || "…"}
+            </Button>
           </>
         }
       >
         <div className="space-y-4">
           <Alert>{error}</Alert>
           <p className="text-sm text-slate-600">Old currency: <strong>{company.currency}</strong></p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Labeled label="New currency">
-              <Input value={form.currency} maxLength={10} autoFocus placeholder="e.g. EUR" onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value.toUpperCase() }))} />
+              <Select value={form.currency} autoFocus disabled={!currencies} onChange={(e) => pick(e.target.value)}>
+                <option value="">{currencies ? "Choose a currency…" : "Loading currencies…"}</option>
+                {groups.common.length > 0 && <optgroup label="Common">{groups.common.map(option)}</optgroup>}
+                <optgroup label="All currencies">{groups.rest.map(option)}</optgroup>
+              </Select>
             </Labeled>
             <Labeled label="Exchange rate" hint={`1 ${company.currency} = ? ${form.currency || "new"}`}>
-              <NumberInput value={form.rate} onChange={(v) => setForm((f) => ({ ...f, rate: v }))} />
+              <Input
+                inputMode="decimal"
+                value={rateText}
+                disabled={rateInfo?.loading}
+                className="text-right tabular-nums"
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/[^\d.,]/g, "").replace(/,/g, ".");
+                  const n = Number(raw);
+                  setRateText(raw);
+                  setForm((f) => ({ ...f, rate: raw !== "" && Number.isFinite(n) ? n : 0 }));
+                }}
+              />
             </Labeled>
           </div>
+
+          {rateInfo?.loading && <p className="text-xs text-slate-500">Fetching the latest rate…</p>}
+          {rateInfo?.rate && (
+            <p className="text-xs text-slate-500">
+              Reference rate from {rateInfo.source}{rateInfo.date ? `, ${formatDate(rateInfo.date)}` : ""}: 1 {company.currency} = {formatRate(rateInfo.rate)} {form.currency}.
+              {form.rate !== rateInfo.rate ? (
+                <>
+                  {" "}You changed it —{" "}
+                  <button type="button" className="text-brand-600 hover:underline" onClick={() => setRate(rateInfo.rate)}>use the fetched rate</button>.
+                </>
+              ) : (
+                " You can adjust it before converting."
+              )}
+            </p>
+          )}
+          {rateInfo?.error && <p className="text-xs text-amber-700">{rateInfo.error}</p>}
+
           <Alert tone="warning">
             Every amount — loss estimates, recommendation costs, incidents, deductibles, location revenue and impact analyses — is multiplied by
             the rate. For example 1,000,000 {company.currency} becomes {formatMoney(1_000_000 * (form.rate || 0))} {form.currency || "…"}.
