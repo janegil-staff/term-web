@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Input, Modal, Select } from "@/components/ui";
 import { Labeled } from "@/components/assessment/fields";
 import { api } from "@/lib/api";
+import { defaultCompanyId } from "@/lib/companyPick";
 import { formatDate } from "@/lib/format";
 
 const TEMPLATE_HINTS = {
@@ -34,7 +35,7 @@ export function ReportsWorkspace({ user, initialCompany }) {
     api("/api/companies")
       .then(({ companies }) => {
         setCompanies(companies);
-        setCompanyId((c) => c || companies.find((x) => x.active)?.id || companies[0]?.id || "");
+        setCompanyId((c) => c || defaultCompanyId(companies, user));
       })
       .catch((e) => setError(e.message));
   }, [superadmin]);

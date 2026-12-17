@@ -7,6 +7,7 @@ import { NumberInput, cx } from "@/components/assessment/fields";
 import { LineChart, SERIES_COLORS } from "@/components/charts/LineChart";
 import { Pencil } from "@/components/strategy/shared";
 import { api } from "@/lib/api";
+import { defaultCompanyId } from "@/lib/companyPick";
 import { INCIDENT_STATUSES } from "@/lib/assessmentOptions";
 import { lossForecast, lossHistory } from "@/lib/financingMath";
 import { formatCompact, formatMoney, formatNumber } from "@/lib/format";
@@ -274,7 +275,7 @@ export function FinancingWorkspace({ user, initialCompany }) {
     api("/api/companies")
       .then(({ companies }) => {
         setCompanies(companies);
-        setCompanyId((c) => c || companies.find((x) => x.active)?.id || companies[0]?.id || "");
+        setCompanyId((c) => c || defaultCompanyId(companies, user));
       })
       .catch((e) => setError(e.message));
   }, [superadmin]);

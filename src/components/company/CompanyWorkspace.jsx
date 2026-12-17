@@ -7,6 +7,7 @@ import { Alert, Button, Card, ConfirmButton, Input, Modal, Select } from "@/comp
 import { Labeled, NumberInput, cx, textareaClass } from "@/components/assessment/fields";
 import { Pencil } from "@/components/strategy/shared";
 import { api } from "@/lib/api";
+import { defaultCompanyId } from "@/lib/companyPick";
 import { COUNTRIES, countryName } from "@/lib/countries";
 import { groupCurrencies, intlCurrencies } from "@/lib/currencies";
 import { setCurrency } from "@/lib/currency";
@@ -411,7 +412,7 @@ export function CompanyWorkspace({ user, initialCompany }) {
     api("/api/companies")
       .then(({ companies }) => {
         setCompanies(companies);
-        setCompanyId((c) => c || companies.find((x) => x.active)?.id || companies[0]?.id || "");
+        setCompanyId((c) => c || defaultCompanyId(companies, user));
       })
       .catch((e) => setError(e.message));
   }, [superadmin]);

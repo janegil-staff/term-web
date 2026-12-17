@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Input, Select } from "@/components/ui";
 import { levelMap } from "@/components/strategy/shared";
 import { api } from "@/lib/api";
+import { defaultCompanyId } from "@/lib/companyPick";
 import { POTENTIAL_EFFECTS } from "@/lib/assessmentOptions";
 import { formatCompact, formatMoney } from "@/lib/format";
 import { locationIdsFor, matchesLocations } from "@/lib/locations";
@@ -57,7 +58,7 @@ export function AssessmentWorkspace({ user, initialCompany, initialScenario = ""
     api("/api/companies")
       .then(({ companies }) => {
         setCompanies(companies);
-        setCompanyId((c) => c || companies.find((x) => x.active)?.id || companies[0]?.id || "");
+        setCompanyId((c) => c || defaultCompanyId(companies, user));
       })
       .catch((e) => setError(e.message));
   }, [superadmin]);

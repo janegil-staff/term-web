@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Card, Select } from "@/components/ui";
 import { cx } from "@/components/assessment/fields";
 import { api } from "@/lib/api";
+import { defaultCompanyId } from "@/lib/companyPick";
 import { formatCompact, formatMoney } from "@/lib/format";
 import { BiaEditor, newBia } from "./BiaEditor";
 import { CorrelationEditor, newCorrelation } from "./CorrelationEditor";
@@ -47,7 +48,7 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
     api("/api/companies")
       .then(({ companies }) => {
         setCompanies(companies);
-        setCompanyId((c) => c || companies.find((x) => x.active)?.id || companies[0]?.id || "");
+        setCompanyId((c) => c || defaultCompanyId(companies, user));
       })
       .catch((e) => setError(e.message));
   }, [superadmin]);

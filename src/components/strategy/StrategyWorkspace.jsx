@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Select } from "@/components/ui";
 import { api } from "@/lib/api";
+import { defaultCompanyId } from "@/lib/companyPick";
 import { ControlQualityPanel } from "./ControlQualityPanel";
 import { RiskLevelsPanel } from "./RiskLevelsPanel";
 import { RiskMatrix } from "./RiskMatrix";
@@ -64,7 +65,7 @@ export function StrategyWorkspace({ user, initialTab, initialCompany }) {
     api("/api/companies")
       .then(({ companies }) => {
         setCompanies(companies);
-        setCompanyId((current) => current || companies.find((c) => c.active)?.id || companies[0]?.id || "");
+        setCompanyId((current) => current || defaultCompanyId(companies, user));
       })
       .catch((e) => setError(e.message));
   }, [superadmin]);
