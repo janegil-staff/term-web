@@ -7,7 +7,7 @@ import { NumberInput, cx } from "@/components/assessment/fields";
 import { LineChart, SERIES_COLORS } from "@/components/charts/LineChart";
 import { Pencil } from "@/components/strategy/shared";
 import { api } from "@/lib/api";
-import { defaultCompanyId } from "@/lib/companyPick";
+import { defaultCompanyId, rememberCompany } from "@/lib/companyPick";
 import { INCIDENT_STATUSES } from "@/lib/assessmentOptions";
 import { lossForecast, lossHistory } from "@/lib/financingMath";
 import { formatCompact, formatMoney, formatNumber } from "@/lib/format";
@@ -263,6 +263,10 @@ export function FinancingWorkspace({ user, initialCompany }) {
   const thisYear = new Date().getFullYear();
   const [companies, setCompanies] = useState(null);
   const [companyId, setCompanyId] = useState(superadmin ? initialCompany : user.company?.id ?? "");
+  // Superadmins: remember the company so it stays picked across pages
+  useEffect(() => {
+    if (superadmin && companyId) rememberCompany(user, companyId);
+  }, [superadmin, companyId, user]);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");

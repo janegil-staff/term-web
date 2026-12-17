@@ -7,7 +7,7 @@ import { Alert, Button, Card, ConfirmButton, Input, Modal, Select } from "@/comp
 import { Labeled, NumberInput, cx, textareaClass } from "@/components/assessment/fields";
 import { Pencil } from "@/components/strategy/shared";
 import { api } from "@/lib/api";
-import { defaultCompanyId } from "@/lib/companyPick";
+import { defaultCompanyId, rememberCompany } from "@/lib/companyPick";
 import { COUNTRIES, countryName } from "@/lib/countries";
 import { groupCurrencies, intlCurrencies } from "@/lib/currencies";
 import { setCurrency } from "@/lib/currency";
@@ -401,6 +401,10 @@ export function CompanyWorkspace({ user, initialCompany }) {
   const superadmin = user.role === "superadmin";
   const [companies, setCompanies] = useState(null);
   const [companyId, setCompanyId] = useState(superadmin ? initialCompany : user.company?.id ?? "");
+  // Superadmins: remember the company so it stays picked across pages
+  useEffect(() => {
+    if (superadmin && companyId) rememberCompany(user, companyId);
+  }, [superadmin, companyId, user]);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");

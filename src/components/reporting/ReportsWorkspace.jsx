@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Input, Modal, Select } from "@/components/ui";
 import { Labeled } from "@/components/assessment/fields";
 import { api } from "@/lib/api";
-import { defaultCompanyId } from "@/lib/companyPick";
+import { defaultCompanyId, rememberCompany } from "@/lib/companyPick";
 import { formatDate } from "@/lib/format";
 
 const TEMPLATE_HINTS = {
@@ -22,6 +22,10 @@ export function ReportsWorkspace({ user, initialCompany }) {
   const superadmin = user.role === "superadmin";
   const [companies, setCompanies] = useState(null);
   const [companyId, setCompanyId] = useState(superadmin ? initialCompany : user.company?.id ?? "");
+  // Superadmins: remember the company so it stays picked across pages
+  useEffect(() => {
+    if (superadmin && companyId) rememberCompany(user, companyId);
+  }, [superadmin, companyId, user]);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [owner, setOwner] = useState("");

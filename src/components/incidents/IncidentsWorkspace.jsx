@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Input, Select } from "@/components/ui";
 import { cx } from "@/components/assessment/fields";
 import { api } from "@/lib/api";
-import { defaultCompanyId } from "@/lib/companyPick";
+import { defaultCompanyId, rememberCompany } from "@/lib/companyPick";
 import { INCIDENT_STATUSES, INCIDENT_TYPES } from "@/lib/assessmentOptions";
 import { formatCompact, formatMoney } from "@/lib/format";
 import { locationIdsFor, matchesLocations } from "@/lib/locations";
@@ -30,6 +30,10 @@ export function IncidentsWorkspace({ user, initialCompany, initialScenario }) {
   const superadmin = user.role === "superadmin";
   const [companies, setCompanies] = useState(null);
   const [companyId, setCompanyId] = useState(superadmin ? initialCompany : user.company?.id ?? "");
+  // Superadmins: remember the company so it stays picked across pages
+  useEffect(() => {
+    if (superadmin && companyId) rememberCompany(user, companyId);
+  }, [superadmin, companyId, user]);
   const [data, setData] = useState(null); // { incidents, strategy, people, scenarios, canEdit }
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");

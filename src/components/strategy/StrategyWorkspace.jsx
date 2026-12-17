@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Select } from "@/components/ui";
 import { api } from "@/lib/api";
-import { defaultCompanyId } from "@/lib/companyPick";
+import { defaultCompanyId, rememberCompany } from "@/lib/companyPick";
 import { ControlQualityPanel } from "./ControlQualityPanel";
 import { RiskLevelsPanel } from "./RiskLevelsPanel";
 import { RiskMatrix } from "./RiskMatrix";
@@ -47,6 +47,10 @@ export function StrategyWorkspace({ user, initialTab, initialCompany }) {
   const [tab, setTab] = useState(initialTab);
   const [companies, setCompanies] = useState(null);
   const [companyId, setCompanyId] = useState(superadmin ? initialCompany : user.company?.id ?? "");
+  // Superadmins: remember the company so it stays picked across pages
+  useEffect(() => {
+    if (superadmin && companyId) rememberCompany(user, companyId);
+  }, [superadmin, companyId, user]);
   const [data, setData] = useState(null); // { strategy, canEdit }
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Card, Select } from "@/components/ui";
 import { cx } from "@/components/assessment/fields";
 import { api } from "@/lib/api";
-import { defaultCompanyId } from "@/lib/companyPick";
+import { defaultCompanyId, rememberCompany } from "@/lib/companyPick";
 import { formatCompact, formatMoney } from "@/lib/format";
 import { BiaEditor, newBia } from "./BiaEditor";
 import { CorrelationEditor, newCorrelation } from "./CorrelationEditor";
@@ -34,6 +34,10 @@ export function AnalyticsWorkspace({ user, initialCompany }) {
   const superadmin = user.role === "superadmin";
   const [companies, setCompanies] = useState(null);
   const [companyId, setCompanyId] = useState(superadmin ? initialCompany : user.company?.id ?? "");
+  // Superadmins: remember the company so it stays picked across pages
+  useEffect(() => {
+    if (superadmin && companyId) rememberCompany(user, companyId);
+  }, [superadmin, companyId, user]);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
