@@ -28,7 +28,7 @@ function readSessionHint(req) {
   try {
     const claims = decodeJwt(token);
     if (claims.typ !== "session" || (claims.exp && claims.exp * 1000 < Date.now())) return null;
-    return { role: String(claims.role), mfa: claims.mfa === true };
+    return { role: String(claims.role), mfa: claims.mfa === true, guest: claims.guest === true };
   } catch {
     return null;
   }
@@ -46,7 +46,7 @@ export function proxy(req) {
     return NextResponse.redirect(url);
   }
 
-  if (mfaSetupRequired(session.role, session.mfa) && pathname !== "/account/security") {
+  if (mfaSetupRequired(session.role, session.mfa, { guest: session.guest }) && pathname !== "/account/security") {
     return NextResponse.redirect(new URL("/account/security?setup=1", req.url));
   }
   if (pathname.startsWith("/admin") && !hasRole(session.role, "admin")) {

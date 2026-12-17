@@ -243,7 +243,7 @@ export function TwoFactorPanel({ user, required, setupMode }) {
   return (
     <Card
       title="Two-factor authentication"
-      description={required ? "Required for your role." : "Recommended for everyone."}
+      description={required ? "Required for every TERM account." : "Recommended for everyone."}
       actions={user.twoFactorEnabled ? <Badge tone="green">Enabled</Badge> : <Badge tone="amber">Off</Badge>}
     >
       {user.twoFactorEnabled ? <EnabledView user={user} required={required} /> : <SetupFlow setupMode={setupMode} />}

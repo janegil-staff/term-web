@@ -2,7 +2,7 @@
 import { ChangePasswordForm } from "@/components/account/ChangePasswordForm";
 import { TwoFactorPanel } from "@/components/account/TwoFactorPanel";
 import { Alert } from "@/components/ui";
-import { ROLE_LABELS, mfaRequired } from "@/lib/roles";
+import { mfaRequired } from "@/lib/roles";
 import { requireViewer } from "@/lib/viewer";
 
 export const metadata = { title: "Account security" };
@@ -31,8 +31,8 @@ export default async function SecurityPage() {
 
       {setupRequired && (
         <Alert tone="warning">
-          As <strong>{ROLE_LABELS[user.role]}</strong> you need two-factor authentication before you can use TERM. Set it
-          up below — it takes about a minute.
+          Every TERM account needs two-factor authentication before it can be used. Set it up below — it takes about a
+          minute.
         </Alert>
       )}
 
