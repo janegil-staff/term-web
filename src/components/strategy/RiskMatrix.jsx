@@ -1,9 +1,10 @@
 // src/components/strategy/RiskMatrix.jsx
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, Button, Card, Input, Modal } from "@/components/ui";
 import { EditActions, LevelChip, Pencil, cx, shortLabel, textOn } from "./shared";
+import { isDiagonal, makeDiagonal, setCellDiagonal } from "@/lib/riskMatrix";
 
 const draftFrom = (s) => ({
   matrix: s.matrix.map((r) => [...r]),
@@ -73,6 +74,16 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
   const [focusAbove, setFocusAbove] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [moved, setMoved] = useState([]); // "row-col" keys adjusted by the last change
+
+  const rankOf = (k) => levels.get(k)?.rank ?? 0;
+
+  // Highlight cells that followed the last change for a moment
+  useEffect(() => {
+    if (!moved.length) return;
+    const t = setTimeout(() => setMoved([]), 2200);
+    return () => clearTimeout(t);
+  }, [moved]);
 
   const view = editing ? draft : strategy;
   const limit = levels.get(view.toleranceLevel);
@@ -84,7 +95,10 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
     return m;
   }, [view.matrix]);
 
+  const diagonal = useMemo(() => isDiagonal(view.matrix, rankOf), [view.matrix, levels]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const startEdit = () => {
+    setMoved([]);
     setDraft(draftFrom(strategy));
     setError("");
     setEditing(true);
@@ -106,10 +120,20 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
     }
   };
 
+  // Changing a cell drags the cells diagonally with it, so risk never drops
+  // when probability or severity goes up.
   const setCellLevel = (key) => {
     const [r, c] = cell;
-    setDraft((d) => ({ ...d, matrix: d.matrix.map((row, ri) => row.map((v, ci) => (ri === r && ci === c ? key : v))) }));
+    const { matrix, adjusted } = setCellDiagonal(draft.matrix, r, c, key, rankOf);
+    setDraft((d) => ({ ...d, matrix }));
+    setMoved(adjusted);
     setCell(null);
+  };
+  const fixDiagonal = () => {
+    const before = draft.matrix;
+    const matrix = makeDiagonal(before, rankOf);
+    setDraft((d) => ({ ...d, matrix }));
+    setMoved(matrix.flatMap((row, r) => row.map((k, c) => (k !== before[r][c] ? `${r}-${c}` : null)).filter(Boolean)));
   };
   const openRename = (field = null) => {
     setFocusField(field);
@@ -164,6 +188,21 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
       <div className="space-y-5">
         <Alert>{error}</Alert>
 
+        {editing && moved.length > 0 && (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 ring-1 ring-slate-200">
+            {moved.length === 1 ? "1 other cell was" : `${moved.length} other cells were`} adjusted so risk never drops when
+            probability or severity goes up.
+          </p>
+        )}
+        {editing && !diagonal && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-amber-200">
+            <span>Some cells have a lower risk than a less likely or less severe cell.</span>
+            <Button variant="secondary" size="sm" onClick={fixDiagonal}>
+              Fix diagonal
+            </Button>
+          </div>
+        )}
+
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
           {/* Matrix */}
           <div className="min-w-0">
@@ -194,6 +233,7 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
                       const above = level && limit && level.rank > limit.rank;
                       const atLimit = level && limit && level.rank === limit.rank;
                       const dim = focusAbove && !editing && !above;
+                      const followed = editing && moved.includes(`${r}-${c}`);
                       const Tag = editing ? "button" : "div";
                       return (
                         <Tag
@@ -204,7 +244,8 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
                           className={cx(
                             "relative flex min-h-12 items-center justify-center rounded-md px-1 py-2 text-center text-[11px] leading-tight font-semibold shadow-sm transition sm:min-h-16 sm:rounded-lg sm:text-sm",
                             editing && "cursor-pointer ring-offset-2 hover:scale-[1.03] hover:ring-2 hover:ring-brand-500 focus-visible:ring-2",
-                            dim && "opacity-25 saturate-0"
+                            dim && "opacity-25 saturate-0",
+                            followed && "animate-pulse ring-2 ring-slate-900 ring-offset-2"
                           )}
                           style={{
                             backgroundColor: level?.color ?? "#e2e8f0",
@@ -337,7 +378,10 @@ export function RiskMatrix({ strategy, levels, canEdit, save }) {
       >
         {cell && (
           <div className="space-y-2">
-            <p className="text-sm text-slate-500">Choose the risk level for this combination.</p>
+            <p className="text-sm text-slate-500">
+              Choose the risk level for this combination. Cells that are more likely and more severe are raised to match, and cells
+              that are less likely and less severe are lowered to match.
+            </p>
             {ordered.map((l) => {
               const selected = draft.matrix[cell[0]][cell[1]] === l.key;
               return (
