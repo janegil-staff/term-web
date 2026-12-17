@@ -13,7 +13,6 @@ export function AuthCard({ title, subtitle, children }) {
           {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
           <div className="mt-6">{children}</div>
         </div>
-        <p className="mt-6 text-center text-xs text-brand-100">Total Enterprise Risk Manager</p>
       </div>
     </main>
   );
